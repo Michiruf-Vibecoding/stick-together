@@ -5,14 +5,14 @@ import { Controls } from "../sim/controls.js";
 import { ARM_LENGTH, MAX_SEATS } from "../sim/tuning.js";
 
 /** What a device says in one frame. */
-type Pad = { move: Vec2; aim: Vec2; jump: boolean; hit: boolean; left: boolean; right: boolean };
+type Pad = { move: Vec2; aim: Vec2; jump: boolean; hit: boolean; grab: boolean };
 
 export type DeviceId = "mouse" | "arrows" | `pad${number}`;
 
 export const DEVICE_NAMES = (id: DeviceId): string =>
     id === "mouse" ? "Keyboard and mouse" : id === "arrows" ? "Arrow keys" : `Gamepad ${Number(id.slice(3)) + 1}`;
 
-const still = (): Pad => ({ move: Vec2.zero, aim: Vec2.zero, jump: false, hit: false, left: false, right: false });
+const still = (): Pad => ({ move: Vec2.zero, aim: Vec2.zero, jump: false, hit: false, grab: false });
 
 export class Devices {
     /** The device of each seat. The first seat takes whatever is used first. */
@@ -107,11 +107,13 @@ export class Devices {
         const y = (this.down("KeyW") ? 1 : 0) - (this.down("KeyS") ? 1 : 0);
         const rect = this.canvas.getBoundingClientRect();
         const at = toWorld((this.pointer.x - rect.left) / rect.width * 2 - 1, 1 - (this.pointer.y - rect.top) / rect.height * 2);
+        const grab = this.down("Mouse2", "KeyE", "ShiftLeft");
         let aim = shoulder ? at.sub(shoulder).scale(1 / ARM_LENGTH) : Vec2.zero;
         if (aim.length() > 1) aim = aim.normalized();
         return {
-            move: new Vec2(x, y), aim, jump: this.down("Space", "KeyW"), hit: this.down("KeyE", "KeyF", "ShiftLeft", "Mouse1"),
-            left: this.down("Mouse0"), right: this.down("Mouse2"),
+            move: new Vec2(x, y), aim, hit: this.down("Mouse0", "KeyF"), grab,
+            // Up jumps too, except while holding on, where it climbs
+            jump: this.down("Space") || (!grab && this.down("KeyW")),
         };
     }
 
@@ -119,9 +121,10 @@ export class Devices {
         const x = (this.down("ArrowRight") ? 1 : 0) - (this.down("ArrowLeft") ? 1 : 0);
         const y = (this.down("ArrowUp") ? 1 : 0) - (this.down("ArrowDown") ? 1 : 0);
         const move = new Vec2(x, y);
+        const grab = this.down("Comma", "Numpad2");
         return {
-            move, aim: move.length() > 1 ? move.normalized() : move, jump: this.down("ShiftRight", "Numpad0"),
-            hit: this.down("Slash", "Numpad3"), left: this.down("Comma", "Numpad1"), right: this.down("Period", "Numpad2"),
+            move, aim: move.length() > 1 ? move.normalized() : move, hit: this.down("Period", "Numpad1"), grab,
+            jump: this.down("ShiftRight", "Slash", "Numpad0") || (!grab && this.down("ArrowUp")),
         };
     }
 
@@ -140,7 +143,7 @@ export class Devices {
         if (menu && !this.before.get(`menu${pad.index}`) && this.seats.includes(`pad${pad.index}`)) this.onMenu();
         this.before.set(`menu${pad.index}`, menu);
         // Without the right stick, the arms go where the left one points
-        return { move, aim: look.length() > 0 ? look : move, jump: button(0), hit: button(1, 2), left: button(4, 6), right: button(5, 7) };
+        return { move, aim: look.length() > 0 ? look : move, jump: button(0), hit: button(2, 7), grab: button(1, 5, 6) };
     }
 
     private write(seat: number, pad: Pad): void {
@@ -149,8 +152,7 @@ export class Devices {
         i[`aim${seat}`] = pad.aim;
         i[`jump${seat}`] = pad.jump;
         i[`hit${seat}`] = pad.hit;
-        i[`left${seat}`] = pad.left;
-        i[`right${seat}`] = pad.right;
+        i[`grab${seat}`] = pad.grab;
     }
 }
 

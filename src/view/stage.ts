@@ -64,7 +64,7 @@ export class Stage {
     }
 
     shake(power: number): void {
-        this.shaking = Math.min(0.6, this.shaking + power);
+        this.shaking = Math.min(0.8, this.shaking + power);
     }
 
     /** Moves the camera so that all of `points` are in view. */
@@ -78,8 +78,8 @@ export class Stage {
         }
         if (points.length > 0) {
             const box = new THREE.Box3().setFromPoints(points as THREE.Vector3[]);
-            const wide = box.max.x - box.min.x + 9, high = box.max.y - box.min.y + 7.5;
-            const size = Math.min(30, Math.max(13, high, wide / this.camera.aspect));
+            const wide = box.max.x - box.min.x + 7, high = box.max.y - box.min.y + 6.5;
+            const size = Math.min(30, Math.max(11, high, wide / this.camera.aspect));
             const ease = 1 - Math.exp(-seconds * 3.2);
             this.look.x += ((box.min.x + box.max.x) / 2 - this.look.x) * ease;
             this.look.y += ((box.min.y + box.max.y) / 2 + 0.8 - this.look.y) * ease;

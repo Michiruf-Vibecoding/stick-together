@@ -159,7 +159,7 @@ export class Kit extends Simulated {
         const ledge = stuff === Stuff.Ledge;
         Slab.spawn({
             block: { stuff, size },
-            thing: { fixed: true, grippy: !ice && !danger, slick: ice, bouncy: rubber, deadly: danger },
+            thing: { fixed: true, grippy: !ice && !danger, slick: ice, bouncy: rubber, deadly: danger, ledge },
             body: { position: new Vec2(x, y), angle, layer: ledge ? L_LEDGE : L_WORLD },
             shape: { size, friction: ice ? 0.03 : 0.7, bounce: rubber ? 0.9 : 0 },
         });

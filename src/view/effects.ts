@@ -21,13 +21,13 @@ export class EffectsView {
         onEffect({
             hit: (x, y, power) => {
                 this.burst(x, y, 5 + power, "#ffffff", 3 + power * 0.4, 0.09, 0.28);
-                this.ring(x, y, 0.35 + power * 0.05, "#ffffff", 0.18);
-                stage.shake(Math.min(0.25, power * 0.014));
+                this.ring(x, y, 0.5 + power * 0.06, "#ffffff", 0.18);
+                stage.shake(Math.min(0.4, power * 0.03));
             },
             knockout: (x, y, tint) => {
                 this.burst(x, y, 34, tintOf(tint), 9, 0.16, 0.9);
                 this.ring(x, y, 1.8, tintOf(tint), 0.4);
-                stage.shake(0.3);
+                stage.shake(0.7);
             },
             swing: (x, y) => this.burst(x, y, 3, "#e8edf2", 1.5, 0.05, 0.18),
             grab: (x, y) => this.ring(x, y, 0.26, "#ffffff", 0.16),

@@ -6,12 +6,11 @@ export const L_WORLD = 1;
 export const L_LEDGE = 2;
 export const L_PROP = 4;
 export const L_TORSO = 8;
-export const L_HAND = 16;
 export const L_ITEM = 32;
 export const L_ROPE = 64;
 
-/** What a hand can hold: world, ledges, props, torsos, items and ropes. */
-export const GRABBABLE = 111;
+/** What a fighter can carry: props, torsos and items. */
+export const HOLDABLE = 44;
 /** What a standing fighter stands on: world, ledges, props and torsos. */
 export const STANDABLE = 15;
 /** What a punch, a bat or a blast reaches: props, torsos and items. */
@@ -22,40 +21,48 @@ export const ITEM_MEETS = 47;
 export const GRAVITY = 25;
 
 // Body
-export const TORSO_MASS = 0.9;
-export const HAND_MASS = 0.16;
+export const TORSO_MASS = 0.85;
 /** From the middle of the torso to the ground while standing. */
 export const RIDE_HEIGHT = 1;
 export const SHOULDER_Y = 0.24;
 export const HEAD_Y = 0.62;
 export const HEAD_RADIUS = 0.21;
+export const ARM_LENGTH = 1.05;
 
-// Moving
-export const RUN_SPEED = 7.5;
-export const GROUND_ACCEL = 1.1;
-export const AIR_ACCEL = 0.42;
-export const SWING_ACCEL = 0.2;
-export const JUMP_SPEED = 11.5;
-export const HOP_SPEED = 7;
+// Moving: speeds in meters a second, accelerations in what they add each tick
+export const RUN_SPEED = 8.8;
+export const GROUND_ACCEL = 1.7;
+export const AIR_ACCEL = 0.85;
+export const JUMP_SPEED = 12.6;
 export const COYOTE = 6;
 export const JUMP_BUFFER = 7;
-
-// Arms
-export const ARM_LENGTH = 1.05;
-export const HAND_RADIUS = 0.13;
-export const GRIP_REACH = 0.24;
-/** The most one arm pulls, in newtons. A fighter weighs about 30. */
-export const ARM_FORCE = 62;
+export const WALL_REACH = 0.5;
+export const WALL_SLIDE = 3;
+export const WALL_JUMP_X = 8.5;
+export const WALL_JUMP_Y = 11.8;
+export const CLIMB_SPEED = 5;
+/** From the middle of the torso to what it hangs from. */
+export const HANG = 1.15;
 
 // Fighting
 export const FULL_HEALTH: number = 100;
 export const PUNCH_TICKS = 9;
-export const PUNCH_COOLDOWN = 20;
-export const PUNCH_DAMAGE = 13;
-export const PUNCH_PUSH = 6.5;
+export const PUNCH_COOLDOWN = 16;
+export const PUNCH_REACH = 1;
+export const PUNCH_DAMAGE = 27;
+export const PUNCH_PUSH = 8;
+export const PUNCH_STUN = 13;
+/** Ticks both stand still when a hit lands. */
+export const FREEZE = 4;
+
+// Carrying and throwing
+export const GRAB_REACH = 1.35;
+export const HAND_REACH = 0.62;
+export const CARRY_REACH = 0.95;
+export const THROW_SPEED = 18;
 /** A rival can be held for this long, less for each time they struggle. */
-export const RIVAL_HOLD = 260;
-export const STRUGGLE_STEP = 32;
+export const RIVAL_HOLD = 170;
+export const STRUGGLE_STEP = 40;
 
 export const MAX_SEATS = 4;
 export const MAX_MEMBERS = 8;

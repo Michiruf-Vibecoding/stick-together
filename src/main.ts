@@ -6,7 +6,7 @@ import { Simulation } from "@purrnet/three";
 // Written by `npm run dev` and `npm run build`. Run one of them before `tsc` on a fresh checkout.
 import { game } from "./game/game.js";
 import { Director } from "./sim/director.js";
-import { StickHand, Stickman, type Fighter } from "./sim/fighter.js";
+import { Stickman, type Fighter } from "./sim/fighter.js";
 import { Member } from "./sim/member.js";
 import { Round, Teaming } from "./sim/round.js";
 import { SHOULDER_Y } from "./sim/tuning.js";
@@ -52,7 +52,6 @@ const colorOf = (side: number): string =>
     Round.teaming === Teaming.Teams ? TEAMS[side] ?? "#ffffff" : tintOf(sim.entities(Member).find((m) => m.side === side)?.tint ?? 0);
 const models = new Models(sim, colorOf);
 sim.models(Stickman, () => new THREE.Object3D());
-sim.models(StickHand, () => new THREE.Object3D());
 
 const stickmen = new Map<Fighter, StickmanView>();
 
@@ -91,14 +90,8 @@ stage.renderer.setAnimationLoop((now) => {
         stage.setTheme(themeOf(level));
     }
 
-    // Read on the page, a reference to an entity of several parts gives only one of them, so everything here is matched by
-    // number: a fighter and its hands by their family, a member and its fighter by their color
-    const hands = new Map<number, (THREE.Object3D | undefined)[]>();
-    for (const hand of sim.entities(StickHand)) {
-        const pair = hands.get(hand.thing.family) ?? [undefined, undefined];
-        pair[hand.hand.right ? 1 : 0] = sim.modelOf(hand);
-        hands.set(hand.thing.family, pair);
-    }
+    // Read on the page, a reference to an entity of several parts gives only one of them, so a member and its fighter are
+    // matched by their color
     const seen: THREE.Vector3[] = [];
     const places = new Map<number, THREE.Vector3>();
     const standing = new Set<number>();
@@ -113,7 +106,7 @@ stage.renderer.setAnimationLoop((now) => {
             stickmen.set(fighter, view = new StickmanView(fighter));
             stage.scene.add(view.root);
         }
-        view.update(torso, man.thing.velocity, hands.get(fighter.family) ?? [], limbColor(fighter, Round.teaming), tintOf(fighter.tint), seconds);
+        view.update(torso, man.thing.velocity, limbColor(fighter, Round.teaming), tintOf(fighter.tint), seconds);
         places.set(fighter.tint, torso.position.clone().setY(torso.position.y + 1.25));
         if (fighter.out) continue;
         standing.add(fighter.tint);

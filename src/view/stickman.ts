@@ -1,7 +1,7 @@
-// Draws a fighter: the match has a torso and two hands, and everything between and below them is made up here.
+// Draws a fighter: the match has only a torso and says what it does. Its arms and legs are made up here.
 import * as THREE from "three";
-import type { Fighter } from "../sim/fighter.js";
-import { ARM_LENGTH, HEAD_RADIUS, HEAD_Y, RIDE_HEIGHT, SHOULDER_Y } from "../sim/tuning.js";
+import { Cling, type Fighter } from "../sim/fighter.js";
+import { ARM_LENGTH, CARRY_REACH, HAND_REACH, HEAD_RADIUS, HEAD_Y, PUNCH_TICKS, RIDE_HEIGHT, SHOULDER_Y } from "../sim/tuning.js";
 
 const THICK = 0.085;
 const rod = new THREE.CylinderGeometry(1, 1, 1, 10);
@@ -66,6 +66,8 @@ export class StickmanView {
     private readonly barFill: THREE.Mesh;
     private readonly feet = [new THREE.Vector3(), new THREE.Vector3()];
     private readonly swing = [new THREE.Vector3(), new THREE.Vector3()];
+    /** Where the hands are, from the shoulder. */
+    private readonly hands = [new THREE.Vector3(-0.2, -0.3), new THREE.Vector3(0.2, -0.3)];
     private stride = 0;
     private placed = false;
 
@@ -98,11 +100,17 @@ export class StickmanView {
         this.root.add(this.bar);
     }
 
-    /** `torso` and `hands` are the match's bodies as this frame shows them, `speed` the torso's velocity. */
-    update(torso: THREE.Object3D, speed: { x: number; y: number }, hands: (THREE.Object3D | undefined)[], limbs: string, head: string, seconds: number): void {
+    /** `torso` is the match's body as this frame shows it, `speed` its velocity. */
+    update(torso: THREE.Object3D, speed: { x: number; y: number }, limbs: string, head: string, seconds: number): void {
         const f = this.fighter;
         this.material.color.set(limbs);
         this.headMaterial.color.set(head);
+        if (f.flash > 0) {
+            this.material.color.set("#ffffff");
+            this.headMaterial.color.set("#ffffff");
+        }
+        this.material.emissive.set(f.flash > 0 ? "#ffffff" : "#000000");
+        this.headMaterial.emissive.copy(this.material.emissive);
         if (f.out) {
             this.material.color.lerp(new THREE.Color("#7b8290"), 0.55);
             this.headMaterial.color.lerp(new THREE.Color("#7b8290"), 0.55);
@@ -122,12 +130,16 @@ export class StickmanView {
             cross.visible = f.limp;
         }
 
-        // Arms: the elbows point down and out
+        // Arms: quick to where the fighter says, loose while it tumbles. The elbows point down and out
         for (const [i, arm] of this.arms.entries()) {
-            const hand = hands[i];
-            const shoulder = from(0, SHOULDER_Y, i === f.facing * 0.5 + 0.5 ? 0.12 : -0.12);
-            const end = hand ? hand.position.clone().setZ(shoulder.z) : from(i ? 0.3 : -0.3, -0.3);
-            arm.pose(shoulder, end, ARM_LENGTH + 0.04, end.x > shoulder.x ? -1 : 1);
+            const front = i === (f.facing > 0 ? 1 : 0);
+            const shoulder = from(0, SHOULDER_Y, front ? 0.12 : -0.12);
+            const hand = this.hands[i]!;
+            const goal = this.handGoal(i, front, shoulder, torso);
+            const quick = f.punch > 0 || f.carries > 0 ? 55 : f.limp ? 9 : 24;
+            hand.lerp(goal, 1 - Math.exp(-seconds * quick));
+            const end = shoulder.clone().add(hand).setZ(shoulder.z);
+            arm.pose(shoulder, end, ARM_LENGTH + 0.04, hand.x > 0 ? -1 : 1);
         }
 
         // Legs: feet on springs that chase where a step would put them
@@ -162,6 +174,30 @@ export class StickmanView {
         this.barFill.scale.set(0.9 * health, 0.075, 1);
         this.barFill.position.x = -0.45 * (1 - health);
         (this.barFill.material as THREE.MeshBasicMaterial).color.setHSL(health * 0.33, 0.75, 0.55);
+    }
+
+    /** Where a hand wants to be, from the shoulder. */
+    private handGoal(i: number, front: boolean, shoulder: THREE.Vector3, torso: THREE.Object3D): THREE.Vector3 {
+        const f = this.fighter;
+        const { x, y } = f.reach;
+        if (f.limp) return new THREE.Vector3(i ? 0.5 : -0.5, 0.35, 0).applyQuaternion(torso.quaternion);
+        if (f.cling !== Cling.None && !(f.punch > 0 && f.punchArm === i)) {
+            // Hand over hand
+            const step = Math.sin((torso.position.x + torso.position.y) * 5 + i * Math.PI) * 0.16;
+            const flat = f.cling === Cling.Ceiling;
+            return new THREE.Vector3(f.clingAt.x - shoulder.x + (flat ? step + (i ? 0.12 : -0.12) : 0), f.clingAt.y - shoulder.y + (flat ? 0 : step), 0);
+        }
+        if (f.carries === 2) return new THREE.Vector3(x * CARRY_REACH * 0.8 - y * (i ? 0.14 : -0.14), y * CARRY_REACH * 0.8 + x * (i ? 0.14 : -0.14), 0);
+        if (f.carries === 1 && front) return new THREE.Vector3(x * HAND_REACH, y * HAND_REACH, 0);
+        if (f.punch > 0 && f.punchArm === i) {
+            // Out fast, back slowly
+            const far = f.punch > PUNCH_TICKS - 5 ? ARM_LENGTH : 0.7;
+            return new THREE.Vector3(f.punchWay.x * far, f.punchWay.y * far, 0);
+        }
+        if (f.seeking > 0) return new THREE.Vector3(x * 0.95, y * 0.95 + (i ? 0.1 : -0.1), 0);
+        // Fists up, towards where it aims
+        const out = front ? 0.5 : 0.3;
+        return new THREE.Vector3(x * out + f.facing * 0.08, y * out - (front ? 0.06 : 0.16), 0);
     }
 
     dispose(): void {

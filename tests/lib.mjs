@@ -26,6 +26,8 @@ export async function open(browser, query = "?desync&blind", size = { width: 960
     page.on("pageerror", (e) => page.errors.push(String(e.stack ?? e)));
     await page.goto(address + query);
     await page.waitForFunction(() => typeof window.state === "function" && window.state().fighters.length > 0, null, { timeout: 90000 });
+    // Bots stand still, unless a test wants them to fight. A guest can't say, and needn't
+    await page.evaluate(() => window.director().bots(false));
     return page;
 }
 
@@ -35,7 +37,7 @@ export const me = async (page, seat = 0) => {
     const member = s.members.find((m) => m.mine && m.seat === seat);
     return s.fighters.find((f) => f.tint === member?.tint);
 };
-/** Holds these controls down until the next call: { x, y, aim, jump, hit, left, right } for seat 0, or by seat. */
+/** Holds these controls down until the next call: { x, y, aim, jump, hit, grab } for seat 0, or by seat. */
 export const hold = (page, seat0, others = {}) => page.evaluate((seats) => window.hold(seats), { 0: seat0, ...others });
 export const command = (page, name, ...args) => page.evaluate(([n, a]) => window.director()[n](...a), [name, args]);
 export const wait = (page, ms) => page.waitForTimeout(ms);

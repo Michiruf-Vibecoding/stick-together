@@ -34,9 +34,11 @@ export class Menu {
     private readonly waiting = make("p", "note");
     private readonly settings = make("div");
     private readonly dummies = make("div", "row");
+    private readonly bots = make("button", "", "They fight");
     private readonly during = make("div", "row");
     private seatsShown = "";
     private busy = false;
+    private chosenAt = -1000;
 
     constructor(root: HTMLElement, private readonly sim: Simulation, private readonly devices: Devices, private readonly sound: Sound) {
         root.append(this.panel, this.opener);
@@ -108,11 +110,13 @@ export class Menu {
         this.playlist.setAttribute("aria-label", "What to play");
         this.target.setAttribute("aria-label", "Points to win");
         this.playlist.onchange = this.target.onchange = () => {
+            this.chosenAt = performance.now();
             this.director?.choose(Number(this.playlist.value), Number(this.target.value));
             this.playlist.blur();
             this.target.blur();
         };
-        this.dummies.append(make("span", "grow", "Practice dummies"), button("−", () => this.director?.removeDummy()), button("+", () => this.director?.addDummy()));
+        this.dummies.append(make("span", "grow", "Bots"), this.bots, button("−", () => this.director?.removeDummy()), button("+", () => this.director?.addDummy()));
+        this.bots.onclick = () => { this.bots.blur(); this.director?.bots(!Round.fierce); };
         this.begin.onclick = () => { this.begin.blur(); this.director?.begin(); };
         this.settings.style.cssText = "display:grid;gap:8px";
         this.settings.append(this.playlist, this.target, this.dummies, this.begin);
@@ -122,9 +126,11 @@ export class Menu {
         // Controls
         const keys = make("dl");
         for (const [what, how] of [
-            ["Move", "A D, or left stick"], ["Jump", "Space, or A. Mid-air while holding on: hop up"], ["Aim", "Mouse, or right stick"],
-            ["Hold on", "Left and right mouse button, or triggers. One for each hand"], ["Hit, throw, use", "E or Shift, or X. Throws what you hold"],
-            ["Drop down", "S on a wooden ledge"], ["Second player", "Enter for arrow keys: comma, period, slash and right Shift. Or press A on a gamepad"],
+            ["Move", "A D, or left stick"], ["Jump", "Space or W, or A. Off walls too"], ["Aim", "Mouse, or right stick"],
+            ["Punch, use", "Left mouse button, or X or the right trigger. Hold it to go on"],
+            ["Grab, throw", "Right mouse button, or B or the left trigger. Press again to throw"],
+            ["Climb", "Hold grab at a wall, a rope or a ledge, and move"], ["Get free", "Tap jump when somebody holds you"], ["Drop down", "S on a wooden ledge"],
+            ["Second player", "Enter for arrow keys: period punches, comma grabs, right Shift jumps. Or press A on a gamepad"],
         ] as const) keys.append(make("dt", "", what), make("dd", "", how));
         const mute = button(this.sound.muted ? "Sound: off" : "Sound: on", () => { mute.textContent = this.sound.toggle() ? "Sound: off" : "Sound: on"; });
         const controls = section("Controls", keys, mute);
@@ -208,8 +214,11 @@ export class Menu {
         const leader = members.find((m) => !m.dummy && m.owner === Director.leader);
         this.waiting.hidden = leads;
         say(this.waiting, lobby ? `${leader?.name ?? "Somebody"} chooses what is played and starts.` : `${leader?.name ?? "Somebody"} leads this match.`);
-        if (document.activeElement !== this.playlist) this.playlist.value = String(Director.playlist);
-        if (document.activeElement !== this.target) this.target.value = String(Director.target);
+        // A choice takes a moment to get into the match. Until then the old one must not come back
+        const settled = performance.now() - this.chosenAt > 700;
+        if (settled && document.activeElement !== this.playlist) this.playlist.value = String(Director.playlist);
+        if (settled && document.activeElement !== this.target) this.target.value = String(Director.target);
+        say(this.bots, Round.fierce ? "They fight" : "They stand still");
         this.showSeats(members);
     }
 

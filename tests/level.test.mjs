@@ -10,19 +10,20 @@ async function alone(start, level) {
 
 export async function iceIsSlippery(start) {
     const page = await alone(start, 4);
+    /** Runs, lets go, and says how far it slides on. */
     const slide = async (x, y, time) => {
         await teleport(page, 0, x, y);
         await until(page, "it stands", (s) => s.fighters[0].grounded);
         await hold(page, { x: 1 });
         await wait(page, time);
-        const { vx } = await me(page);
         await hold(page, {});
-        await wait(page, 200);
-        return { vx, after: (await me(page)).vx };
+        const from = await me(page);
+        await wait(page, 500);
+        return { speed: from.vx, far: (await me(page)).x - from.x };
     };
-    const ground = await slide(-6.4, 1.2, 180), ice = await slide(-2, 3.2, 500);
-    check(ground.after < 0.5, `it stops on the ground: ${JSON.stringify(ground)}`);
-    check(ice.after > ice.vx * 0.4 && ice.vx < ground.vx, `it slides on ice: ${JSON.stringify(ice)}`);
+    const ground = await slide(-6.4, 1.2, 100), ice = await slide(-2, 3.2, 600);
+    check(ground.speed > ice.speed && ground.far < 1, `it stops on the ground: ${JSON.stringify(ground)}`);
+    check(ice.far > 0.3 && ice.far / ice.speed > 3 * ground.far / ground.speed, `it slides on ice: ${JSON.stringify(ice)}`);
 }
 
 export async function rubberBounces(start) {
@@ -34,14 +35,15 @@ export async function rubberBounces(start) {
 
 export async function ledgesLetThroughFromBelow(start) {
     const page = await alone(start, 1);
-    await teleport(page, 0, 8, 1.2);
+    await teleport(page, 0, 6, 1.2);
     await until(page, "it stands", (s) => s.fighters[0].grounded);
-    await teleport(page, 0, 8, 2.6);
-    await wait(page, 700);
-    await teleport(page, 0, 8, 4.4);
-    await until(page, "it stands on the ledge", (s) => s.fighters[0].grounded && s.fighters[0].y > 3.7);
+    await hold(page, { jump: true });
+    await until(page, "it jumps up through it", (s) => s.fighters[0].y > 3.6);
+    await hold(page, {});
+    await teleport(page, 0, 6, 4.8);
+    await until(page, "it stands on the ledge", (s) => s.fighters[0].grounded && s.fighters[0].y > 4.3);
     await hold(page, { y: -1 });
-    await until(page, "down drops through it", (s) => s.fighters[0].y < 2);
+    await until(page, "down drops through it", (s) => s.fighters[0].y < 2.5);
 }
 
 export async function hazardsKnockOut(start) {

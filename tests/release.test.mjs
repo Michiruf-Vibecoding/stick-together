@@ -29,7 +29,7 @@ export async function runsFromAFolderWithoutHeaders(start) {
         await page.getByText("Player 1", { exact: true }).first().waitFor({ timeout: 60000 });
         check(await page.evaluate(() => !crossOriginIsolated && !("director" in window)), "it isn't isolated, and has no test hooks");
         await page.getByRole("button", { name: "+" }).click();
-        await page.getByText("Dummy 2", { exact: true }).first().waitFor();
+        await page.getByText("Bot 2", { exact: true }).first().waitFor();
         await page.getByRole("button", { name: "Start" }).click();
         await page.locator(".big strong").filter({ hasText: /\w/ }).waitFor();
         await page.waitForTimeout(3500);

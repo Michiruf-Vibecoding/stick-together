@@ -28,7 +28,7 @@ class Newcomer extends Simulated {
 export class Director extends Simulated {
     /** Who chooses what is played: whoever has been here longest. */
     static leader: PlayerID = noPlayer;
-    static playlist: i32 = 0;
+    static playlist: i32 = 1;
     /** Points that win the match. */
     static target: i32 = 5;
     /** Ticks until the fighters are placed, once a level was built. */
@@ -88,7 +88,7 @@ export class Director extends Simulated {
         const together = Round.teaming === Teaming.Together;
         Member.spawn({
             owner: player, seat, dummy, tint, team: first * 2 > count ? 1 : 0, side: together ? 0 : 100 + Director.joined,
-            name: dummy ? `Dummy ${tint + 1}` : `Player ${tint + 1}`, away: 100000,
+            name: dummy ? `Bot ${tint + 1}` : `Player ${tint + 1}`, away: 100000,
         });
     }
 
@@ -106,6 +106,11 @@ export class Director extends Simulated {
 
     @command addDummy(sender?: Sender) {
         if (sender! === Director.leader) Newcomer.spawn({ dummy: true });
+    }
+
+    /** Whether the bots fight or stand still. */
+    @command bots(fierce: boolean, sender?: Sender) {
+        if (sender! === Director.leader) Round.fierce = fierce;
     }
 
     @command removeDummy(sender?: Sender) {

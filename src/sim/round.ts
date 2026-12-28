@@ -31,6 +31,9 @@ export class Round extends Simulated {
     /** The next number for a fighter's family (what belongs to one body). */
     static families: i32 = 0;
 
+    /** Bots fight. Else they stand still, to practice on. */
+    static fierce = true;
+
     static decide(side: i32) {
         if (Round.phase === Phase.Playing && Round.winner === NO_SIDE) Round.winner = side;
     }

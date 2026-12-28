@@ -5,7 +5,7 @@
 
 ## In one sentence
 
-Wobbly stickmen with two strong, sticky hands scramble around small physics playgrounds, and depending on the round
+Quick stickmen who punch, grab and throw scramble around small physics playgrounds, and depending on the round
 they either need each other or need to get rid of each other.
 
 ## Where it sits
@@ -23,17 +23,16 @@ Only the goal of the round changes.
 
 ## What a player can do
 
-- **Run and jump.** Quick and a little wobbly.
-- **Aim** with the mouse or a stick. The arms reach where you aim.
-- **Grab with either hand.** Each hand has its own button and holds on for as long as the button is held. Hands hold
-  walls, ledges, loose things, moving platforms and other players.
-- **Climb and swing.** Holding on to something, the arms pull the body. Hand over hand gets you up a wall, and a swing
-  and a well-timed release gets you over a gap.
-- **Make a chain.** Players can hold on to each other and dangle, swing and lift one another.
-- **Throw.** Let go while swinging something, or somebody, and off it goes.
-- **Punch.** Hits push and hurt. Enough of them knock a player out: they go limp and can be carried or thrown.
-- **Use what you hold.** A held bat swings, a blaster shoots, a bomb gets lit.
-- **Struggle free.** Being held is never forever: wriggling and hitting loosens the grip.
+First of all it is a fast brawler. Every move happens the moment the button is pressed.
+
+- **Run and jump.** Quick, with good control in the air. A short press is a small jump. Walls can be jumped off.
+- **Aim** with the mouse or a stick.
+- **Punch**, or use what you hold: one button. A hit lands with a short freeze and sends the other one tumbling. Four punches knock
+  out, and the more somebody is hurt, the further they fly.
+- **Grab, then throw:** one button. The first press takes an item, a crate or somebody, the next one throws. Somebody thrown at a wall
+  or into others hurts. A friend who is thrown lands on their feet: that's how you get them over a gap.
+- **Climb.** Holding the same button at a wall, a rope or under a ledge holds on, and moving climbs.
+- **Struggle free.** Being held is never forever: tapping jump loosens the grip.
 
 ## What a round is
 
@@ -76,7 +75,7 @@ A round can also have a time limit, and can bring players back after they fall, 
   also join an online room.
 - Someone who joins mid-round watches until the next one, or joins right away when the group plays together.
 - The match goes on when a player leaves, whoever they are.
-- **Alone:** a practice dummy makes it possible to try everything without a second person.
+- **Alone:** bots that fight back, or stand still to practice on.
 
 ## Look and feel
 

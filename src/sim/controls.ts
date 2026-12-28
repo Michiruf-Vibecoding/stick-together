@@ -24,13 +24,8 @@ export class Controls extends Input {
     @dontExtrapolate hit2 = false;
     @dontExtrapolate hit3 = false;
 
-    left0 = false;
-    left1 = false;
-    left2 = false;
-    left3 = false;
-
-    right0 = false;
-    right1 = false;
-    right2 = false;
-    right3 = false;
+    grab0 = false;
+    grab1 = false;
+    grab2 = false;
+    grab3 = false;
 }

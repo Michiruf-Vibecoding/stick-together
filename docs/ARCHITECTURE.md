@@ -22,16 +22,20 @@ start). The match reaches the page only through `View(() => fx.…)`, for effect
 | `tuning.ts` | The numbers behind the feel |
 | `controls.ts` | One machine's input. PurrNet knows one player a machine, so it has four seats in it |
 | `thing.ts` | What everything solid has: who touched it last, whether it can be held, what is pushing it |
-| `fighter.ts` | The fighter, its two hands, taking hold, punching, throwing; `Item`, the base of what a hand uses |
+| `fighter.ts` | The fighter: moving, punching, carrying, climbing, being hit, and the bots; `Item`, the base of what it uses |
 | `items.ts` | Bat, blaster, bomb |
 | `kit.ts` | The parts levels are made of, and `Kit`, which builds them |
 | `levels/` | The levels, and their list |
 | `round.ts`, `goals.ts` | The state of the round, and who wins it |
 | `member.ts`, `director.ts` | Who takes part; the leader, joining, rounds, points, coming back |
 
-A fighter is one body held up by a spring where its legs would be. Its hands are bodies of their own, pulled to where the
-player aims. A hand that holds the world pulls the body instead, and that alone makes climbing, swinging and lifting. The legs
-and arms you see are drawn by `view/stickman.ts` and don't exist in the match.
+A fighter is one body held up by a spring where its legs would be. Everything it does is done there, at once: a punch is an
+area in front of it, what it carries is steered to the end of its arms, climbing sets its speed. Only a rope is a real joint. Its
+arms and legs are drawn by `view/stickman.ts` and don't exist in the match. The first version had hands with bodies of their own;
+that made every move slow and clumsy.
+
+A hit freezes both fighters for `FREEZE` ticks, then sends the one that was hit tumbling for `stun` ticks. The numbers that decide how
+that feels are in `tuning.ts`. Bots are the last part of `fighter.ts`.
 
 ## Adding to it
 
@@ -53,7 +57,6 @@ its `GoalKind`, a line in `Goals.begin`, and its words in `view/words.ts`.
 - What is spawned in a tick can't be found by `findAll` until the next. That is why joiners queue (`Newcomer`).
 - On the page, a reference to an entity made of several parts gives only one of the parts. Match by `family` or `tint` instead.
 - The match can't have tables of data at the top of a file, only plain constants. Use a method.
-- Hands run in no useful order. What one does to the other, it does itself: see how a throw lets go.
 - `git clean` or a fresh checkout has no `src/game`. `npm run dev` or `npm run build` writes it, and `tsc` needs it.
 
 ## Tests

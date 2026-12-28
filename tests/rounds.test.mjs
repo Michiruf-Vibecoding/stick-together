@@ -55,10 +55,10 @@ export async function deliverIsWonByTheOwnersOfTheDropOff(start) {
     await teleport(page, 0, way * 5, 1.2);
     await command(page, "ball", way * 5.9, 0.6);
     await until(page, "the ball is there", (s, x) => s.props.length === 1 && Math.abs(s.props[0].x - x) < 0.5, way * 5.9);
-    await hold(page, { aim: [way * 0.85, -0.5], left: true, right: true });
-    await until(page, "it holds the ball", (s, side) => s.fighters.some((f) => f.tint === 0 && f.left && f.right) && s.props[0].side === side, mine);
-    await hold(page, { aim: [way * 0.6, 0.6], x: way, left: true, right: true });
-    await until(page, "it carries the ball to the drop-off, and its team wins", (s, side) => s.round.phase === 3 && s.round.winner === side, mine);
+    await hold(page, { aim: [way, -0.3], grab: true });
+    await until(page, "it carries the ball", (s, side) => s.fighters.some((f) => f.tint === 0 && f.carries === 2) && s.props[0].side === side, mine);
+    await hold(page, { aim: [way * 0.8, 0.6], x: way });
+    await until(page, "it's at the drop-off, and its team wins", (s, side) => s.round.phase === 3 && s.round.winner === side, mine);
 }
 
 export async function holdCountsTimeAloneInTheZone(start) {

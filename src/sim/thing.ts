@@ -26,8 +26,15 @@ export class Thing extends Simulated {
     rope = false;
     /** Which fighter it is part of: 0 for none. */
     family: i32 = 0;
-    /** How many hands hold it. */
+    /** Fighters stand on it, and come through from below. */
+    ledge = false;
+    /** How many fighters carry it. */
     holders: i32 = 0;
+    /** The group it collides as, while it's carried, for some ticks after, and else. It doesn't bump into who carried it. */
+    with: i32 = 0;
+    settle: i32 = 0;
+    home: i32 = 0;
+    ghost: i32 = 0;
     /** The family and side of who held or struck it last: 0 and -1 for nobody. */
     lastFamily: i32 = 0;
     lastSide: i32 = -1;
@@ -38,6 +45,12 @@ export class Thing extends Simulated {
     }
 
     @simulate @after(Stages.Tick) shove(body: Physics2D.Body) {
+        if (!this.fixed) {
+            if (this.with !== 0) this.ghost = this.with;
+            else if (this.settle > 0) this.settle -= 1;
+            else this.ghost = this.home;
+            if (body.group !== this.ghost) body.group = this.ghost;
+        }
         if (this.push.x === 0 && this.push.y === 0) return;
         body.impulse = this.push;
         this.push = Vec2.zero;

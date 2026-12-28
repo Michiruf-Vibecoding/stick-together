@@ -33,21 +33,20 @@ export class Bat extends Item {
     @simulate @after(Item) hits(body: Physics2D.Body) {
         if (this.swing === 0) return;
         this.swing -= 1;
-        const hand = this.hand;
-        if (hand === null || hand.fighter === null) {
+        const fighter = this.holder;
+        if (fighter === null) {
             this.swing = 0;
             return;
         }
         if (this.swing > 10) return;
-        const fighter = hand.fighter;
         const way = fighter.punchWay;
         const tip = body.position.add(Thing.turn(new Vec2(0.25, 0), body.angle));
-        for (const other of Physics2D.overlap(new Physics2D.CircleCollider({ radius: 0.5 }), tip, { mask: STRIKABLE })) {
+        for (const other of Physics2D.overlap(new Physics2D.CircleCollider({ radius: 0.65 }), tip, { mask: STRIKABLE })) {
             if (!(other instanceof Thing) || other.family === fighter.family || this.struck.includes(other)) continue;
             const what: Simulated = other;
-            if (what instanceof Bat && what.hand === hand) continue;
+            if (what instanceof Bat && what.holder === fighter) continue;
             this.struck.push(other);
-            Fighter.strike(other, way.scale(12).add(new Vec2(0, 3)), 26, 22, fighter.side, fighter.family, tip);
+            Fighter.strike(other, way.scale(13).add(new Vec2(0, 5)), 40, 26, fighter.side, fighter.family, tip);
         }
     }
 }
@@ -59,8 +58,8 @@ export class Blaster extends Item {
     litter: i32 = 0;
 
     use() {
-        const hand = this.hand;
-        if (hand === null || hand.fighter === null) return;
+        const fighter = this.holder;
+        if (fighter === null) return;
         const at = this.place;
         if (this.ammo === 0) {
             this.cooldown = 20;
@@ -69,7 +68,6 @@ export class Blaster extends Item {
         }
         this.ammo -= 1;
         this.cooldown = 16;
-        const fighter = hand.fighter;
         const way = fighter.punchWay.lengthSq() > 0 ? fighter.punchWay : new Vec2(fighter.facing, 0);
         const from = at.add(way.scale(0.35));
         Shot.spawn({ position: new Vec3(from.x, from.y, 0), velocity: way.scale(34), side: fighter.side, family: fighter.family });
@@ -81,7 +79,7 @@ export class Blaster extends Item {
     tilt(): number { return 0; }
 
     @simulate @after(Item) tidy() {
-        if (this.ammo > 0 || this.hand !== null) return;
+        if (this.ammo > 0 || this.holder !== null) return;
         this.litter += 1;
         if (this.litter > 150) this.destroy();
     }
@@ -102,12 +100,18 @@ export class Bomb extends Item {
 
     tilt(): number { return 0; }
 
+    /** Thrown, it goes off soon. */
+    thrown() {
+        this.use();
+        this.fuse = Math.min(this.fuse, 60);
+    }
+
     @simulate @after(Item) burn(body: Physics2D.Body, thing: Thing) {
         if (!this.lit) return;
         this.fuse -= 1;
         if (this.fuse > 0) return;
-        const hand = this.hand;
-        if (hand !== null) hand.drop();
+        const holder = this.holder;
+        if (holder !== null) holder.letGo();
         Items.explode(body.position, 3.4, thing.lastSide, this);
         this.destroy();
     }
@@ -128,7 +132,7 @@ export class Shot extends Simulated {
         for (const hit of Physics2D.raycastAll(from, to, { mask: 45 })) {
             const other = hit.entity;
             if (!(other instanceof Thing) || other.family === this.family) continue;
-            Fighter.strike(other, this.velocity.scale(0.22), 18, 6, this.side, this.family, hit.point);
+            Fighter.strike(other, this.velocity.scale(0.2), 20, 8, this.side, this.family, hit.point);
             const at = hit.point;
             View(() => fx.spark(at.x, at.y));
             end = true;

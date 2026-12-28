@@ -1,144 +1,170 @@
 // What a stickman can do.
-import { check, command, hold, me, open, state, teleport, until, wait } from "./lib.mjs";
+import { check, command, hold, me, open, play, state, teleport, until, wait } from "./lib.mjs";
 
 const of = async (page, tint) => (await state(page)).fighters.find((f) => f.tint === tint);
 
-async function withDummy(start) {
+async function alone(start) {
     const page = await open(await start());
     await hold(page, {});
+    return page;
+}
+
+async function withBot(start) {
+    const page = await alone(start);
     await command(page, "addDummy");
-    await until(page, "the dummy is there", (s) => s.fighters.length === 2);
+    await until(page, "the bot is there", (s) => s.fighters.length === 2);
     return page;
 }
 
 export async function runsAndJumps(start) {
-    const page = await open(await start());
-    await hold(page, {});
-    await teleport(page, 0, -4, 1.2);
+    const page = await alone(start);
+    await teleport(page, 0, -6, 1.2);
     await until(page, "it stands", (s) => s.fighters[0].grounded);
     await hold(page, { x: 1 });
-    await until(page, "it runs", (s) => s.fighters[0].vx > 7);
-    check((await me(page)).vx < 8, "it runs no faster than it should");
+    await until(page, "it runs", (s) => s.fighters[0].vx > 8.3);
+    check((await me(page)).vx < 9.5, "it runs no faster than it should");
     await hold(page, {});
     await until(page, "it stops", (s) => Math.abs(s.fighters[0].vx) < 0.1);
     await hold(page, { jump: true });
-    await until(page, "it jumps", (s) => s.fighters[0].y > 2.8);
+    await until(page, "it jumps", (s) => s.fighters[0].y > 3);
     await until(page, "it lands, and jumps once a press", (s) => s.fighters[0].grounded);
 }
 
-export async function climbsAWall(start) {
-    const page = await open(await start());
-    await hold(page, {});
+export async function jumpsFromWallToWall(start) {
+    const page = await alone(start);
     await teleport(page, 0, -12.4, 1.2);
-    // Hand over hand: one reaches up while the other pulls down
-    await hold(page, { aim: [-0.7, 0.7], left: true });
-    await until(page, "the left hand holds the wall", (s) => s.fighters[0].left);
-    for (let i = 0; i < 14; i++) {
-        const left = i % 2 === 0;
-        await hold(page, { aim: [-0.4, -0.9], left, right: !left });   // Pull up
-        await wait(page, 260);
-        await hold(page, { aim: [-0.55, 0.83], left, right: !left });     // Reach up with the free hand
-        await wait(page, 160);
-        await hold(page, { aim: [-0.55, 0.83], left: true, right: true });
-        await wait(page, 130);
-        if ((await me(page)).y > 3.4) break;
-    }
-    check((await me(page)).y > 3.4, `it got up the wall (it is at ${(await me(page)).y})`);
+    await until(page, "it stands", (s) => s.fighters[0].grounded);
+    await hold(page, { x: -1, jump: true });
+    await until(page, "it's up", (s) => s.fighters[0].y > 2.4);
+    await until(page, "it slides down the wall slowly", (s) => s.fighters[0].vy < -2 && s.fighters[0].vy > -3.6 && !s.fighters[0].grounded);
+    await hold(page, { x: -1 });
+    await wait(page, 40);
+    await hold(page, { x: -1, jump: true });
+    await until(page, "it jumps off the wall", (s) => s.fighters[0].vx > 3 && s.fighters[0].vy > 5);
 }
 
-export async function hangsAndSwingsOnARope(start) {
-    const page = await open(await start());
-    await hold(page, {});
+export async function climbsAWall(start) {
+    const page = await alone(start);
+    await teleport(page, 0, -12.4, 1.2);
+    await hold(page, { x: -1, y: 1, grab: true });
+    await until(page, "it climbs over the top and stands there", (s) => s.fighters[0].grounded && s.fighters[0].y > 6.5 && s.fighters[0].x < -12.9);
+}
+
+export async function climbsAndSwingsOnARope(start) {
+    const page = await alone(start);
     await teleport(page, 0, -1.5, 4.3);
-    await hold(page, { aim: [0, 1], left: true, right: true });
-    await until(page, "it hangs", (s) => s.fighters[0].hanging);
-    await wait(page, 600);
-    check((await me(page)).y > 1.8, "it holds its weight");
-    await hold(page, { aim: [0, 1], left: true, right: true, x: 1 });
-    await until(page, "it swings right", (s) => s.fighters[0].x > -0.9);
-    await hold(page, { aim: [0, 1], left: true, right: true, x: -1 });
+    await hold(page, { aim: [0, 1], grab: true });
+    await until(page, "it hangs on the rope", (s) => s.fighters[0].cling === 3);
+    await wait(page, 500);
+    const { y } = await me(page);
+    check(y > 2.5, `it holds its weight (${y})`);
+    await hold(page, { x: 1, grab: true });
+    await until(page, "it swings right", (s) => s.fighters[0].x > -0.7);
+    await hold(page, { x: -1, grab: true });
     await until(page, "it swings left", (s) => s.fighters[0].x < -2.4);
+    await hold(page, { y: 1, grab: true });
+    await until(page, "it climbs up", (s, y) => s.fighters[0].cling === 3 && s.fighters[0].y > y + 1.2, y);
     await hold(page, {});
-    await until(page, "it lets go", (s) => !s.fighters[0].hanging && s.fighters[0].grounded);
+    await until(page, "it lets go", (s) => s.fighters[0].cling === 0 && s.fighters[0].grounded);
 }
 
-export async function punchesUntilKnockedOutAndComesBack(start) {
-    const page = await withDummy(start);
-    await teleport(page, 1, -3, 1.2);
-    await teleport(page, 0, -4, 1.2);
-    await wait(page, 300);
-    const before = (await of(page, 1)).x;
-    await hold(page, { aim: [1, 0], hit: true });
-    await until(page, "the punch hurts", (s) => s.fighters.find((f) => f.tint === 1).health < 100);
-    await until(page, "and pushes", (s, x) => s.fighters.find((f) => f.tint === 1).x > x + 0.6, before);
-    for (let i = 0; i < 40 && !(await of(page, 1))?.out; i++) {
+export async function hangsFromALedgeAndClimbsOntoIt(start) {
+    const page = await alone(start);
+    await teleport(page, 0, -7, 1.35);
+    await hold(page, { grab: true });
+    await until(page, "it hangs under the ledge", (s) => s.fighters[0].cling === 2);
+    await hold(page, { grab: true, x: 1 });
+    await until(page, "it goes along it", (s) => s.fighters[0].x > -6.3 && s.fighters[0].cling === 2);
+    await hold(page, { grab: true, y: 1 });
+    await until(page, "it's on top", (s) => s.fighters[0].y > 3.4 && s.fighters[0].grounded);
+}
+
+export async function fourPunchesKnockOut(start) {
+    const page = await withBot(start);
+    for (let punches = 1; punches <= 4; punches++) {
+        await hold(page, {});
+        const { x, health } = await of(page, 1);
+        await teleport(page, 0, x > 0 ? x - 1.1 : x + 1.1, 1.2);
+        await until(page, "both stand", (s) => s.fighters.length === 2 && s.fighters.every((f) => f.grounded));
         const [a, b] = [await of(page, 0), await of(page, 1)];
-        const way = Math.sign(b.x - a.x) || 1;
-        const near = Math.abs(b.x - a.x) < 1.25;
-        await hold(page, { x: near ? 0 : way, aim: [way, 0], hit: near });
-        await wait(page, near ? 90 : 60);
-        if (near) { await hold(page, { aim: [way, 0] }); await wait(page, 260); }
+        const way = Math.sign(b.x - a.x);
+        await hold(page, { aim: [way, 0], hit: true });
+        await until(page, `punch ${punches} hurts`, (s, h) => { const f = s.fighters.find((f) => f.tint === 1); return !f || f.out || f.health < h; }, health);
+        await hold(page, {});
+        if (punches === 4) break;
+        check(!(await of(page, 1)).out, `it stands ${punches}`);
+        await until(page, "it flies", (s, a) => (s.fighters.find((f) => f.tint === 1).x - a.x) * a.way > 1.5, { x: b.x, way });
     }
-    await hold(page, {});
-    await until(page, "it's knocked out, then back with full health",
-        (s) => { const f = s.fighters.find((f) => f.tint === 1); return f && !f.out && f.health === 100; });
+    await until(page, "it's knocked out, then back with full health", (s) => { const f = s.fighters.find((f) => f.tint === 1); return f && !f.out && f.health === 100; });
 }
 
-export async function liftsAndThrowsSomebody(start) {
-    const page = await withDummy(start);
+export async function carriesAndThrowsSomebody(start) {
+    const page = await withBot(start);
     await teleport(page, 0, -6, 1.2);
-    await teleport(page, 1, -5.1, 1.2);
-    await hold(page, { aim: [1, 0], left: true, right: true });
-    await until(page, "both hands hold the dummy", (s) => s.fighters.some((f) => f.tint === 1 && f.holders === 2));
-    await hold(page, { aim: [0.15, 1], left: true, right: true });
-    await until(page, "it's lifted", (s) => s.fighters.find((f) => f.tint === 1).y > 1.6);
-    await hold(page, { aim: [0.8, 0.6], left: true, right: true, hit: true });
-    await until(page, "it flies", (s) => { const f = s.fighters.find((f) => f.tint === 1); return f.holders === 0 && f.x > -2.5; });
+    await teleport(page, 1, -5, 1.2);
+    await hold(page, { aim: [1, 0], grab: true });
+    await until(page, "one press takes the bot", (s) => s.fighters.some((f) => f.tint === 1 && f.holders === 1));
+    await hold(page, { aim: [0, 1] });
+    await until(page, "it's overhead, without holding the button", (s) => s.fighters.find((f) => f.tint === 1).y > 1.9);
+    await hold(page, { aim: [0.9, 0.4], grab: true });
+    await until(page, "the next press throws it", (s) => { const f = s.fighters.find((f) => f.tint === 1); return f.holders === 0 && f.vx > 9; });
 }
 
 export async function aRivalGetsFree(start) {
-    const page = await withDummy(start);
+    const page = await withBot(start);
     await teleport(page, 0, -6, 1.2);
-    await teleport(page, 1, -5.1, 1.2);
-    await hold(page, { aim: [1, 0], left: true, right: true });
-    await until(page, "the dummy is held", (s) => s.fighters.some((f) => f.tint === 1 && f.holders > 0));
-    // The dummy struggles by itself
-    await until(page, "the dummy got free", (s) => s.fighters.some((f) => f.tint === 1 && f.holders === 0), null, 8000);
+    await teleport(page, 1, -5, 1.2);
+    await hold(page, { aim: [1, 0], grab: true });
+    await until(page, "the bot is held", (s) => s.fighters.some((f) => f.tint === 1 && f.holders > 0));
+    await until(page, "it struggles free", (s) => s.fighters.some((f) => f.tint === 1 && f.holders === 0), null, 5000);
 }
 
 export async function usesEveryItem(start) {
-    const page = await withDummy(start);
-    // Each at a place of its own: the last item still lies where it was dropped
-    for (const [kind, name, x] of [[1, "bat", -11], [2, "blaster", -6]]) {
+    const page = await withBot(start);
+    for (const [kind, name, x] of [[1, "bat", -11], [2, "blaster", -5]]) {
         await hold(page, {});
         await teleport(page, 0, x, 1.2);
-        await command(page, "give", kind, x + 0.6, 1.1);
-        await hold(page, { aim: [0.8, -0.3], right: true });
-        await until(page, `it takes the ${name}`, (s) => s.fighters.some((f) => f.tint === 0 && f.right) && s.items.some((i) => i.held));
-        await teleport(page, 1, x + 1.6, 1.2);
-        await hold(page, { aim: [1, 0], right: true });
+        await command(page, "give", kind, x + 0.6, 0.6);
+        await wait(page, 200);
+        await hold(page, { aim: [1, 0], grab: true });
+        await until(page, `it takes the ${name}`, (s) => s.fighters.some((f) => f.tint === 0 && f.carries === 1) && s.items.some((i) => i.held));
+        await hold(page, { aim: [1, 0] });
+        await teleport(page, 1, x + 1.5, 1.2);
         await wait(page, 250);
-        await hold(page, { aim: [1, 0], right: true, hit: true });
+        await hold(page, { aim: [1, 0], hit: true });
         await until(page, `the ${name} hurts`, (s) => s.fighters.some((f) => f.tint === 1 && f.health < 90));
+        await hold(page, { aim: [-1, 0.5], grab: true });
+        await until(page, "it throws it away", (s) => s.fighters.some((f) => f.tint === 0 && f.carries === 0));
     }
     await hold(page, {});
     await teleport(page, 0, 0, 1.2);
-    await command(page, "give", 3, 0.6, 1.1);
-    await hold(page, { aim: [0.8, -0.3], right: true });
-    await until(page, "it takes the bomb", (s) => s.fighters.some((f) => f.tint === 0 && f.right));
-    await hold(page, { aim: [0.8, 0], right: true, hit: true });
+    await command(page, "give", 3, 0.6, 0.6);
+    await wait(page, 200);
+    await hold(page, { aim: [1, 0], grab: true });
+    await until(page, "it takes the bomb", (s) => s.fighters.some((f) => f.tint === 0 && f.carries === 1));
+    await hold(page, { aim: [1, 0], hit: true });
     await until(page, "the bomb goes off in its hand", (s) => { const f = s.fighters.find((f) => f.tint === 0); return !f || f.out || f.health < 60; });
 }
 
+/** Two bots that fight, in the arena: they hurt each other and the round ends. */
+export async function botsFight(start) {
+    const page = await withBot(start);
+    await command(page, "addDummy");
+    await until(page, "three are there", (s) => s.members.length === 3);
+    await command(page, "bots", true);
+    await play(page, 1);
+    await until(page, "somebody is hurt", (s) => s.fighters.some((f) => f.health < 100), null, 20000);
+    await until(page, "somebody is out", (s) => s.members.some((m) => !m.standing), null, 45000);
+}
+
 export async function playersAtOneComputerShareAMatch(start) {
-    const page = await open(await start());
-    await hold(page, {});
+    const page = await alone(start);
     await command(page, "addSeat", 1);
     await until(page, "the second seat is there", (s) => s.members.length === 2 && s.fighters.length === 2);
     const second = (await state(page)).members.find((m) => m.seat === 1);
     const from = await of(page, second.tint);
     await hold(page, {}, { 1: { x: 1 } });
-    await until(page, "only the second one runs", (s, a) => s.fighters.find((f) => f.tint === a.tint).x > a.x + 1.5, { tint: second.tint, x: from.x });
+    await until(page, "only the second one runs", (s, a) => s.fighters.find((f) => f.tint === a.tint).x > a.x + 1.2, { tint: second.tint, x: from.x });
     await command(page, "removeSeat", 1);
     await until(page, "the second one left", (s) => s.members.length === 1 && s.fighters.length === 1);
 }
@@ -146,21 +172,27 @@ export async function playersAtOneComputerShareAMatch(start) {
 /** The real keys and mouse, not the test's. */
 export async function readsKeyboardAndMouse(start) {
     const page = await open(await start());
+    await command(page, "addDummy");
+    await until(page, "the bot is there", (s) => s.fighters.length === 2 && s.fighters.every((f) => f.grounded));
     await page.keyboard.press("Escape");
-    await wait(page, 300);
     const from = await me(page);
     await page.keyboard.down("KeyA");
-    await until(page, "A runs left", (s, x) => s.fighters[0].x < x - 1, from.x);
+    await until(page, "A runs left", (s, x) => s.fighters.find((f) => f.tint === 0).x < x - 1, from.x);
     await page.keyboard.up("KeyA");
-    await until(page, "it stands", (s) => s.fighters[0].grounded);
-    const ground = (await me(page)).y;
-    await page.keyboard.press("Space");
-    await until(page, "Space jumps", (s, y) => s.fighters[0].y > y + 1, ground);
-    await until(page, "it stands", (s) => s.fighters[0].grounded);
-    // Take hold of the ground: the pointer below the fighter, the left button down
-    await page.mouse.move(480, 530);
+    await page.keyboard.down("KeyW");
+    await until(page, "W jumps", (s) => s.fighters.find((f) => f.tint === 0).y > 2.4);
+    await page.keyboard.up("KeyW");
+    await teleport(page, 1, 4, 1.2);
+    await teleport(page, 0, 3, 1.2);
+    await until(page, "both stand", (s) => s.fighters.every((f) => f.grounded));
+    await page.mouse.move(940, 330);
     await page.mouse.down();
-    await hold(page, null);
-    await until(page, "the left button holds on", (s) => s.fighters[0].left || s.fighters[0].grounded);
+    await until(page, "the left button punches", (s) => s.fighters.some((f) => f.tint === 1 && f.health < 100));
     await page.mouse.up();
+    await teleport(page, 1, 4, 1.2);
+    await teleport(page, 0, 3, 1.2);
+    await until(page, "both stand", (s) => s.fighters.every((f) => f.grounded));
+    await page.mouse.down({ button: "right" });
+    await until(page, "the right button grabs", (s) => s.fighters.some((f) => f.tint === 1 && f.holders === 1));
+    await page.mouse.up({ button: "right" });
 }
