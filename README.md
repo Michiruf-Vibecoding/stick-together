@@ -27,14 +27,16 @@ pages this needs no account.
 The game is static files only: no server of ours runs anywhere. It works from any folder, and needs no special headers,
 so GitHub Pages will do. (Without the headers for cross-origin isolation the match runs on one thread, with the same results.)
 
-Rooms on a released page need a free project on [purrnet.dev](https://purrnet.dev):
+Rooms on a released page belong to the project `stick-together` on [purrnet.dev](https://purrnet.dev). Its public key is in
+`.env.production`; it's safe there. A secret key (`sk_...`) must never be.
 
-1. Copy the project's **public key** (`pk_pub_...`) into `.env.local`, as in `.env.example`. It may be public. A secret
-   key (`sk_...`) must never go there.
-2. Run `npm run dev` once and press **Play online**. The first time it answers with a link to sign in to purrnet.dev.
-3. Run `npm run build` and publish `dist/`. The build tells the project about itself; a build it doesn't know can't open rooms.
+`npm run build` registers what it built with the project: a build the project doesn't know can't open rooms. For that it needs either
 
-On a build machine, such as GitHub Actions, set `VITE_PURRNET_PROJECT` to the public key, and `PURR_CONSENSUS_PUBLISHER_TOKEN`
-to the publisher token from the project's Relay page. The token is secret: keep it in the repository's Actions secrets.
+- somebody signed in to purrnet.dev on this machine. If nobody is, the build says so. To sign in, put the public key into
+  `.env.local` too, run `npm run dev`, press **Play online** and open the link it answers with.
+- on a build machine, such as GitHub Actions, `PURR_CONSENSUS_PUBLISHER_TOKEN`: the token from the project's Relay page. It is
+  secret: keep it in the repository's Actions secrets.
+
+Then publish `dist/`.
 
 Everybody in a room needs the same build, so players reload the page after a release.

@@ -9,7 +9,9 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
 
 export async function runsFromAFolderWithoutHeaders(start) {
     execFileSync(process.execPath, ["node_modules/vite/bin/vite.js", "build", "--outDir", join(OUT, "release"), "--emptyOutDir", "--logLevel", "error"], {
-        stdio: ["ignore", "ignore", "pipe"], env: { ...process.env, NODE_ENV: "production" },
+        stdio: ["ignore", "ignore", "pipe"], 
+        // Without the project, or each test run would register its build there
+        env: { ...process.env, NODE_ENV: "production", VITE_PURRNET_PROJECT: "" },
     });
     const server = createServer((request, response) => {
         const path = new URL(request.url, "http://x").pathname.replace(/^\/stick-together\//, "") || "index.html";
