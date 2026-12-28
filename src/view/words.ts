@@ -5,7 +5,6 @@ import type { Member } from "../sim/member.js";
 import { DRAW, GoalKind, Teaming } from "../sim/round.js";
 
 export const TINTS = ["#f2a33a", "#4aa8ff", "#ff5d73", "#5fd38a", "#b98cff", "#ffd84a", "#39d6d0", "#ff8fd0"];
-export const TINT_NAMES = ["Orange", "Blue", "Red", "Green", "Purple", "Yellow", "Teal", "Pink"];
 export const TEAMS = ["#ff7a45", "#4a90ff"];
 export const TEAM_NAMES = ["Orange team", "Blue team"];
 

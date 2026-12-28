@@ -7,7 +7,7 @@ import { fx } from "../view/fx.js";
 import { Fighter, Item } from "./fighter.js";
 import { LevelPart } from "./part.js";
 import { Thing } from "./thing.js";
-import { L_ITEM, STRIKABLE } from "./tuning.js";
+import { ITEM_MEETS, L_ITEM, STRIKABLE } from "./tuning.js";
 
 export enum ItemKind { Any, Bat, Blaster, Bomb }
 
@@ -145,19 +145,19 @@ export class Shot extends Simulated {
 
 export const BatItem = defineEntity({
     bat: Bat, thing: Thing, part: LevelPart,
-    body: new Physics2D.Body({ layer: L_ITEM, mask: 47 }),
+    body: new Physics2D.Body({ layer: L_ITEM, mask: ITEM_MEETS }),
     wood: new Physics2D.CapsuleCollider({ a: new Vec2(-0.35, 0), b: new Vec2(0.5, 0), radius: 0.07, density: 1.6, friction: 0.5 }),
 });
 
 export const BlasterItem = defineEntity({
     blaster: Blaster, thing: Thing, part: LevelPart,
-    body: new Physics2D.Body({ layer: L_ITEM, mask: 47 }),
+    body: new Physics2D.Body({ layer: L_ITEM, mask: ITEM_MEETS }),
     frame: new Physics2D.BoxCollider({ size: new Vec2(0.65, 0.22), density: 1.6, friction: 0.5 }),
 });
 
 export const BombItem = defineEntity({
     bomb: Bomb, thing: Thing, part: LevelPart,
-    body: new Physics2D.Body({ layer: L_ITEM, mask: 47, angularDamping: 1 }),
+    body: new Physics2D.Body({ layer: L_ITEM, mask: ITEM_MEETS, angularDamping: 1 }),
     shell: new Physics2D.CircleCollider({ radius: 0.24, density: 1.6, friction: 0.6, bounce: 0.25 }),
 });
 

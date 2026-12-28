@@ -11,7 +11,7 @@ import { Phase, Round } from "./round.js";
 import { Thing } from "./thing.js";
 import {
     AIR_ACCEL, ARM_FORCE, ARM_LENGTH, COYOTE, FULL_HEALTH, GRABBABLE, GRIP_REACH, GROUND_ACCEL, HAND_MASS, HAND_RADIUS,
-    HEAD_RADIUS, HEAD_Y, HOP_SPEED, JUMP_BUFFER, JUMP_SPEED, L_HAND, L_TORSO, PUNCH_COOLDOWN, PUNCH_DAMAGE, PUNCH_PUSH,
+    HEAD_RADIUS, HEAD_Y, HOP_SPEED, ITEM_MEETS, JUMP_BUFFER, JUMP_SPEED, L_HAND, L_TORSO, PUNCH_COOLDOWN, PUNCH_DAMAGE, PUNCH_PUSH,
     PUNCH_TICKS, RIDE_HEIGHT, RIVAL_HOLD, RUN_SPEED, SHOULDER_Y, STANDABLE, STRIKABLE, STRUGGLE_STEP, SWING_ACCEL,
     TORSO_MASS,
 } from "./tuning.js";
@@ -61,6 +61,9 @@ export abstract class Item extends Simulated {
             this.settle -= 1;
             if (this.settle === 0) body.group = 0;
         }
+        // Only a flying one hits fighters. One that lies around would prop them up
+        const flies = hand === null && body.velocity.lengthSq() > 16;
+        body.mask = flies ? ITEM_MEETS : ITEM_MEETS - L_TORSO;
         if (hand === null && this.place.y < Round.floor) this.destroy();
     }
 }

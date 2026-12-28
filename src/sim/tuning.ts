@@ -16,6 +16,8 @@ export const GRABBABLE = 111;
 export const STANDABLE = 15;
 /** What a punch, a bat or a blast reaches: props, torsos and items. */
 export const STRIKABLE = 44;
+/** What a flying item bumps into: world, ledges, props, torsos and items. */
+export const ITEM_MEETS = 47;
 
 export const GRAVITY = 25;
 

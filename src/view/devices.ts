@@ -17,8 +17,6 @@ const still = (): Pad => ({ move: Vec2.zero, aim: Vec2.zero, jump: false, hit: f
 export class Devices {
     /** The device of each seat. The first seat takes whatever is used first. */
     readonly seats: (DeviceId | null)[] = ["mouse", null, null, null];
-    /** While a menu is open, nothing reaches the match. */
-    blocked = false;
     /** A device without a seat wants one. */
     onJoin: (seat: number) => void = () => {};
     onLeave: (seat: number) => void = () => {};
@@ -65,10 +63,10 @@ export class Devices {
         for (const pad of navigator.getGamepads()) {
             if (pad?.connected && pad.mapping === "standard") pads.set(`pad${pad.index}`, this.gamepad(pad));
         }
-        if (!this.blocked) this.takeSeats(pads);
+        this.takeSeats(pads);
         for (let seat = 0; seat < MAX_SEATS; seat++) {
             const id = this.seats[seat];
-            const pad = (!this.blocked && id && pads.get(id)) || still();
+            const pad = (id && pads.get(id)) || still();
             this.write(seat, pad);
         }
         this.taps.clear();
