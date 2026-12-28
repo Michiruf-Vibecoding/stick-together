@@ -1,0 +1,28 @@
+{
+  "name": "stick-together",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && tsc",
+    "preview": "vite preview",
+    "test": "node tests/run.mjs",
+    "relay": "purr-relay"
+  },
+  "dependencies": {
+    "@purrnet/cheetah": "0.56.0",
+    "@purrnet/three": "0.56.0",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@purrnet/vite": "0.56.0",
+    "@types/three": "0.188.0",
+    "playwright": "1.66.1",
+    "typescript": "7.1.2",
+    "vite": "8.4.6"
+  }
+}
