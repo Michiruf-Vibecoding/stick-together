@@ -19,7 +19,7 @@ export async function serve() {
 export const launch = () => chromium.launch({ args: ["--mute-audio", "--enable-unsafe-swiftshader"] });
 
 /** Opens the game. Everything the page logs as an error is in `page.errors`. */
-export async function open(browser, query = "?desync", size = { width: 960, height: 540 }) {
+export async function open(browser, query = "?desync&blind", size = { width: 960, height: 540 }) {
     const page = await browser.newPage({ viewport: size });
     page.errors = [];
     page.on("console", (m) => { if (m.type() === "error") page.errors.push(m.text()); });
@@ -68,4 +68,10 @@ export async function play(page, level) {
 export async function teleport(page, tint, x, y) {
     await command(page, "teleport", tint, x, y);
     await until(page, `fighter ${tint} is near ${x}, ${y}`, (s, a) => s.fighters.some((f) => f.tint === a.tint && Math.hypot(f.x - a.x, f.y - a.y) < 1.5), { tint, x, y });
+}
+
+/** Puts a fighter where it's knocked out: it may be gone before the page can see it there. */
+export async function doom(page, tint, x, y) {
+    await command(page, "teleport", tint, x, y);
+    await until(page, `fighter ${tint} is out`, (s, t) => !s.members.find((m) => m.tint === t).standing, tint);
 }

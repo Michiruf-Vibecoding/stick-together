@@ -6,7 +6,7 @@ import { fx } from "../view/fx.js";
 import { Fighter } from "./fighter.js";
 import { Goals } from "./goals.js";
 import { Items, ItemKind, Shot } from "./items.js";
-import { SpawnPoint, Zone, ZoneKind } from "./kit.js";
+import { Kit, Prop, SpawnPoint, Zone, ZoneKind } from "./kit.js";
 import { LEVEL_COUNT, Levels } from "./levels/index.js";
 import { Member } from "./member.js";
 import { LevelPart } from "./part.js";
@@ -17,6 +17,13 @@ import { COUNTDOWN, DECIDED, FINISHED, GRAVITY, MAX_MEMBERS, MAX_SEATS } from ".
 export const PLAY_ALL = 0;
 export const PLAY_VERSUS = -1;
 export const PLAY_TOGETHER = -2;
+
+/** Somebody who wants a place. A new member can't be found until the tick after, so they come in one a tick. */
+class Newcomer extends Simulated {
+    player: PlayerID = noPlayer;
+    seat: i32 = 0;
+    dummy = false;
+}
 
 export class Director extends Simulated {
     /** Who chooses what is played: whoever has been here longest. */
@@ -38,7 +45,7 @@ export class Director extends Simulated {
 
     @on(Events.PlayerJoined) static join(e: Events.PlayerJoined) {
         if (Director.leader === noPlayer) Director.leader = e.player;
-        Director.enter(e.player, 0, false);
+        Newcomer.spawn({ player: e.player });
     }
 
     @on(Events.PlayerLeft) static leave(e: Events.PlayerLeft) {
@@ -49,6 +56,17 @@ export class Director extends Simulated {
             else if (next === noPlayer) next = member.owner;
         }
         if (Director.leader === e.player) Director.leader = next;
+        for (const newcomer of Newcomer.findAll()) {
+            if (!newcomer.dummy && newcomer.player === e.player) newcomer.destroy();
+        }
+    }
+
+    @simulate welcome() {
+        for (const newcomer of Newcomer.findAll()) {
+            Director.enter(newcomer.player, newcomer.seat, newcomer.dummy);
+            newcomer.destroy();
+            return;
+        }
     }
 
     /** Gives somebody a place, if there's one left. */
@@ -76,7 +94,7 @@ export class Director extends Simulated {
 
     /** Another player at the sender's computer. */
     @command addSeat(seat: i32, sender?: Sender) {
-        if (seat >= 0 && seat < MAX_SEATS) Director.enter(sender!, seat, false);
+        if (seat >= 0 && seat < MAX_SEATS) Newcomer.spawn({ player: sender!, seat });
     }
 
     @command removeSeat(seat: i32, sender?: Sender) {
@@ -87,7 +105,7 @@ export class Director extends Simulated {
     }
 
     @command addDummy(sender?: Sender) {
-        if (sender! === Director.leader) Director.enter(noPlayer, 0, true);
+        if (sender! === Director.leader) Newcomer.spawn({ dummy: true });
     }
 
     @command removeDummy(sender?: Sender) {
@@ -315,6 +333,14 @@ export class Director extends Simulated {
             }
             member.fighter = Fighter.make(member.owner, member.seat, member.side, member.tint, member.dummy, new Vec2(x, y));
         }
+    }
+
+    /** Another ball, for Deliver. */
+    @dev @command ball(x: number, y: number, _sender?: Sender) {
+        for (const prop of Prop.findAll()) {
+            if (prop.cargo) prop.destroy();
+        }
+        Kit.cargo(x, y);
     }
 
     @dev @command give(kind: i32, x: number, y: number, _sender?: Sender) {

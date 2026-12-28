@@ -52,7 +52,7 @@ export const PUNCH_COOLDOWN = 20;
 export const PUNCH_DAMAGE = 13;
 export const PUNCH_PUSH = 6.5;
 /** A rival can be held for this long, less for each time they struggle. */
-export const RIVAL_HOLD = 210;
+export const RIVAL_HOLD = 260;
 export const STRUGGLE_STEP = 32;
 
 export const MAX_SEATS = 4;

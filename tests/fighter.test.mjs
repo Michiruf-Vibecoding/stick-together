@@ -35,11 +35,11 @@ export async function climbsAWall(start) {
     await until(page, "the left hand holds the wall", (s) => s.fighters[0].left);
     for (let i = 0; i < 14; i++) {
         const left = i % 2 === 0;
-        await hold(page, { aim: [-0.45, -0.85], left, right: !left });   // Pull up
+        await hold(page, { aim: [-0.4, -0.9], left, right: !left });   // Pull up
         await wait(page, 260);
-        await hold(page, { aim: [-0.4, 0.92], left, right: !left });     // Reach up with the free hand
+        await hold(page, { aim: [-0.55, 0.83], left, right: !left });     // Reach up with the free hand
         await wait(page, 160);
-        await hold(page, { aim: [-0.4, 0.92], left: true, right: true });
+        await hold(page, { aim: [-0.55, 0.83], left: true, right: true });
         await wait(page, 130);
         if ((await me(page)).y > 3.4) break;
     }
@@ -108,21 +108,22 @@ export async function aRivalGetsFree(start) {
 
 export async function usesEveryItem(start) {
     const page = await withDummy(start);
-    for (const [kind, name] of [[1, "bat"], [2, "blaster"]]) {
+    // Each at a place of its own: the last item still lies where it was dropped
+    for (const [kind, name, x] of [[1, "bat", -11], [2, "blaster", -6]]) {
         await hold(page, {});
-        await teleport(page, 0, -6, 1.2);
-        await command(page, "give", kind, -5.4, 1.1);
+        await teleport(page, 0, x, 1.2);
+        await command(page, "give", kind, x + 0.6, 1.1);
         await hold(page, { aim: [0.8, -0.3], right: true });
         await until(page, `it takes the ${name}`, (s) => s.fighters.some((f) => f.tint === 0 && f.right) && s.items.some((i) => i.held));
-        await teleport(page, 1, -4.4, 1.2);
+        await teleport(page, 1, x + 1.6, 1.2);
         await hold(page, { aim: [1, 0], right: true });
         await wait(page, 250);
         await hold(page, { aim: [1, 0], right: true, hit: true });
         await until(page, `the ${name} hurts`, (s) => s.fighters.some((f) => f.tint === 1 && f.health < 90));
     }
     await hold(page, {});
-    await teleport(page, 0, -6, 1.2);
-    await command(page, "give", 3, -5.4, 1.1);
+    await teleport(page, 0, 0, 1.2);
+    await command(page, "give", 3, 0.6, 1.1);
     await hold(page, { aim: [0.8, -0.3], right: true });
     await until(page, "it takes the bomb", (s) => s.fighters.some((f) => f.tint === 0 && f.right));
     await hold(page, { aim: [0.8, 0], right: true, hit: true });

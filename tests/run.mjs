@@ -4,12 +4,15 @@ import { readdirSync } from "node:fs";
 import { launch, serve } from "./lib.mjs";
 
 const only = process.argv[2] ?? "";
-const files = readdirSync(new URL(".", import.meta.url)).filter((f) => f.endsWith(".test.mjs")).sort();
+const files = readdirSync(new URL(".", import.meta.url)).filter((f) => f.endsWith(".test.mjs"))
+    // The release is built into the same src/game as the dev server's, so it comes last, with the server closed
+    .sort((a, b) => Number(a.startsWith("release")) - Number(b.startsWith("release")) || a.localeCompare(b));
 const server = await serve();
 let passed = 0;
 const failed = [];
 for (const file of files) {
     const tests = Object.entries(await import(`./${file}`)).filter(([name]) => `${file} ${name}`.includes(only));
+    if (tests.length && file.startsWith("release")) await server.close();
     for (const [name, test] of tests) {
         const browsers = [];
         const start = performance.now();
@@ -28,6 +31,6 @@ for (const file of files) {
         }
     }
 }
-await server.close();
+await server.close().catch(() => {});
 console.log(`${passed} passed, ${failed.length} failed`);
 process.exit(failed.length || !passed ? 1 : 0);

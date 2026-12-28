@@ -90,6 +90,7 @@ export class Stage {
         const jolt = () => (Math.random() - 0.5) * this.shaking;
         this.camera.position.set(this.look.x + jolt(), this.look.y + away * 0.07 + jolt(), away);
         this.camera.lookAt(this.look.x, this.look.y, 0);
+        this.camera.updateMatrixWorld();
         this.sun.position.set(this.look.x - 9, this.look.y + 24, 18);
         this.sun.target.position.set(this.look.x, this.look.y, 0);
     }

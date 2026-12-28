@@ -75,12 +75,16 @@ export class Hand extends Simulated {
     holding = false;
     /** It holds something that carries its weight: the world, a ledge, a rope. */
     anchored = false;
+    /** ...a rope, which gives way. */
+    swings = false;
     /** The fighter it holds. */
     victim: Fighter | null = null;
     /** How worn a hold on a rival is. */
     wear: i32 = 0;
     /** Ticks until it can hold on again. */
     cooldown: i32 = 0;
+    /** From the shoulder to the hand: how the arm stays while it carries the body and the other hand reaches. */
+    pose = Vec2.zero;
 
     /** Ticks left of a punch, and what it has hit already. */
     punch: i32 = 0;
@@ -158,9 +162,18 @@ export class Hand extends Simulated {
                     const speed = Math.min(17, 15 / Math.sqrt(Math.max(0.5, held.mass)));
                     held.push = held.push.add(way.scale(speed * held.mass));
                     torso.push = torso.push.sub(way.scale(Math.min(3, speed * held.mass * 0.2)));
-                    if (this.victim !== null) this.victim.reel = 40;
-                    fighter.letGo = held;
+                    if (this.victim !== null) {
+                        this.victim.reel = 40;
+                        this.victim.slippery = 20;
+                    }
+                    // The other hand lets go too, or it would hold back what flies
+                    const other = this.right ? fighter.left : fighter.right;
+                    if (other !== null && other.held === held) {
+                        other.drop();
+                        other.cooldown = 25;
+                    }
                     this.drop();
+                    this.cooldown = 25;
                     View(() => fx.swing(at.x, at.y));
                 }
             } else if (this.punch === 0) {
@@ -169,9 +182,6 @@ export class Hand extends Simulated {
                 View(() => fx.swing(at.x, at.y));
             }
         }
-        // The other hand lets go of what this one threw
-        if (this.holding && this.held !== null && fighter.letGo === this.held) this.drop();
-
         // Hold on to what is there
         if (wants && !this.holding && !limp && this.cooldown === 0 && this.punch === 0) this.reach(at, thing);
 
@@ -179,8 +189,10 @@ export class Hand extends Simulated {
         if (this.punch > 0) {
             this.punch -= 1;
             const way = fighter.punchWay;
-            const from = Vec2.zero.add(at);
-            for (const other of Physics2D.overlap(new Physics2D.CircleCollider({ radius: 0.3 }), from, { mask: STRIKABLE })) {
+            const from = at;
+            // All along the arm, so that somebody close isn't missed
+            const arm = new Physics2D.CapsuleCollider({ a: Vec2.zero, b: shoulder.sub(at).scale(0.85), radius: 0.26 });
+            for (const other of Physics2D.overlap(arm, from, { mask: STRIKABLE })) {
                 if (!(other instanceof Thing) || other.family === fighter.family || this.struck.includes(other)) continue;
                 this.struck.push(other);
                 Fighter.strike(other, way.scale(PUNCH_PUSH), PUNCH_DAMAGE, 0, fighter.side, fighter.family, from);
@@ -198,6 +210,20 @@ export class Hand extends Simulated {
         if (!relaxed) {
             goal = new Vec2(shoulder.x + aim.x * ARM_LENGTH - aim.y * spread, shoulder.y + aim.y * ARM_LENGTH + aim.x * spread);
         }
+        let firm = false;
+        if (this.anchored) {
+            // Both arms go where the player aims. While the free one reaches up, this one must not push the body back down
+            const arm = at.sub(shoulder);
+            const other = this.right ? fighter.left : fighter.right;
+            if (other !== null && !other.holding && aim.y > 0) {
+                // Hanging, it only keeps its length, so that it can still swing. Pulled up beside the hand, it stays there
+                firm = this.pose.y < 0.45 && !this.swings;
+                if (firm) goal = shoulder.add(this.pose);
+                else goal = arm.lengthSq() > 0.0001 ? shoulder.add(arm.normalized().scale(this.pose.length())) : shoulder;
+            } else {
+                this.pose = Thing.limit(arm, ARM_LENGTH);
+            }
+        }
         const error = goal.sub(at);
         const moving = thing.velocity.sub(torso.velocity);
         let force = Vec2.zero;
@@ -206,7 +232,7 @@ export class Hand extends Simulated {
             const arm = at.sub(shoulder);
             const along = arm.lengthSq() > 0.0001 ? arm.normalized() : new Vec2(0, 1);
             const slide = along.scale(moving.dot(along));
-            force = error.scale(150).sub(slide.scale(9)).sub(moving.sub(slide).scale(1.6));
+            force = error.scale(150).sub(slide.scale(9)).sub(moving.sub(slide).scale(firm ? 9 : 1.6));
         } else if (this.holding && this.held !== null) {
             force = error.scale(170 + 130 * this.held.mass).sub(moving.scale(14 + 9 * this.held.mass));
         } else {
@@ -253,6 +279,8 @@ export class Hand extends Simulated {
         this.holding = true;
         this.anchored = best.fixed || best.rope;
         this.wear = 0;
+        this.swings = best.rope;
+        if (fighter.thing !== null) this.pose = Thing.limit(at.sub(fighter.thing.at).sub(new Vec2(0, SHOULDER_Y)), ARM_LENGTH);
         best.holders += 1;
         best.lastFamily = fighter.family;
         best.lastSide = fighter.side;
@@ -294,7 +322,6 @@ export class Fighter extends Simulated {
     wriggledHit = false;
     /** The hand that acts this tick: 1 the left, 2 the right, 0 none. */
     act: i32 = 0;
-    letGo: Thing | null = null;
     punchWay = Vec2.zero;
 
     heldJump = false;
@@ -340,7 +367,7 @@ export class Fighter extends Simulated {
         let right = false;
         if (this.dummy) {
             // Struggles now and then when somebody holds it
-            jump = thing.holders > 0 && this.age % 40 === 0;
+            jump = thing.holders > 0 && this.age % 90 === 0;
         } else if (this.seat === 0) {
             move = pads.move0; aim = pads.aim0; jump = pads.jump0; hit = pads.hit0; left = pads.left0; right = pads.right0;
         } else if (this.seat === 1) {
@@ -373,7 +400,6 @@ export class Fighter extends Simulated {
         if (this.rising > 0) this.rising -= 1;
         this.limp = this.out || this.stun > 0;
         this.act = 0;
-        this.letGo = null;
         this.hanging = (this.left !== null && this.left.anchored) || (this.right !== null && this.right.anchored);
 
         if (this.limp) {

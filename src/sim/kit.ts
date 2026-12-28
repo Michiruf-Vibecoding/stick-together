@@ -55,6 +55,7 @@ export class Prop extends Simulated {
             return;
         }
         body.position = this.home;
+        body.angle = 0;
         body.velocity = Vec2.zero;
         body.spin = 0;
         thing.lastSide = NO_SIDE;

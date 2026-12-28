@@ -28,6 +28,8 @@ const stage = new Stage(canvas);
 // network or a test. A released page needs the public key of a free project from purrnet.dev for its rooms.
 const params = new URLSearchParams(location.search);
 const relay = params.get("relay");
+/** ?blind doesn't draw, so that tests run at full speed on a machine without a graphics card. */
+const blind = params.has("blind");
 const sim = await Simulation.load(game, {
     scene: stage.scene, canvas, camera: stage.camera, start: true,
     desyncCheck: params.has("desync"),
@@ -126,7 +128,7 @@ stage.renderer.setAnimationLoop((now) => {
     models.update(now / 1000);
     effects.update(seconds);
     stage.follow(seen, seconds);
-    stage.draw();
+    if (!blind) stage.draw();
 
     const members = sim.entities(Member);
     hud.update(members, places, standing);
