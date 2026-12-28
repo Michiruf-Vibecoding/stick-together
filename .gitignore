@@ -1,0 +1,11 @@
+node_modules
+dist
+server-build
+# written by the Cheetah build
+src/game
+src/purr.generated.d.ts
+.purrnet-web-game-*.json
+# local notes, downloaded docs and throwaway probes
+.research
+tests/output
+*.log
