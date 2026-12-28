@@ -24,8 +24,8 @@ pages this needs no account.
 
 ## Release it
 
-Each push to `main` is tested and then published to <https://michiruf-vibecoding.github.io/stick-together/> by
-`.github/workflows/publish.yml`. It needs the secret `PURR_CONSENSUS_PUBLISHER_TOKEN`, see below. By hand:
+`npm run release` builds the pushed `main` and publishes it to <https://michiruf-vibecoding.github.io/stick-together/>, through the
+branch `gh-pages`. GitHub only runs the tests, on each push to `main`.
 
 The game is static files only: no server of ours runs anywhere. It works from any folder, and needs no special headers,
 so GitHub Pages will do. (Without the headers for cross-origin isolation the match runs on one thread, with the same results.)
@@ -33,13 +33,8 @@ so GitHub Pages will do. (Without the headers for cross-origin isolation the mat
 Rooms on a released page belong to the project `stick-together` on [purrnet.dev](https://purrnet.dev). Its public key is in
 `.env.production`; it's safe there. A secret key (`sk_...`) must never be.
 
-`npm run build` registers what it built with the project: a build the project doesn't know can't open rooms. For that it needs either
-
-- somebody signed in to purrnet.dev on this machine. If nobody is, the build says so. To sign in, put the public key into
-  `.env.local` too, run `npm run dev`, press **Play online** and open the link it answers with.
-- on a build machine, such as GitHub Actions, `PURR_CONSENSUS_PUBLISHER_TOKEN`: the token from the project's Relay page. It is
-  secret: keep it in the repository's Actions secrets.
-
-Then publish `dist/`.
+`npm run build` registers what it built with the project: a build the project doesn't know can't open rooms. For that, somebody
+has to be signed in to purrnet.dev on this machine. If nobody is, the build says so. To sign in, put the public key into
+`.env.local` too, run `npm run dev`, press **Play online** and open the link it answers with.
 
 Everybody in a room needs the same build, so players reload the page after a release.

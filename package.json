@@ -10,6 +10,7 @@
     "dev": "vite",
     "build": "vite build && tsc",
     "preview": "vite preview",
+    "release": "node tools/release.mjs",
     "test": "node tests/run.mjs",
     "relay": "purr-relay"
   },
