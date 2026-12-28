@@ -1,0 +1,68 @@
+# Tests each push to main, then builds the page and publishes it to GitHub Pages.
+name: Publish
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # A build that PurrNet doesn't know can't open rooms, so it isn't published
+      - name: Build and register with PurrNet
+        env:
+          PURR_CONSENSUS_PUBLISHER_TOKEN: ${{ secrets.PURR_CONSENSUS_PUBLISHER_TOKEN }}
+        run: |
+          if [ -z "$PURR_CONSENSUS_PUBLISHER_TOKEN" ]; then
+            echo "::error::The secret PURR_CONSENSUS_PUBLISHER_TOKEN is missing. Copy the publisher token from the project's Relay page on purrnet.dev."
+            exit 1
+          fi
+          set -o pipefail
+          npm run build 2>&1 | tee build.log
+          if grep -q "isn't registered" build.log; then
+            echo "::error::PurrNet didn't take this build. The log above says why."
+            exit 1
+          fi
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+      - id: deploy
+        uses: actions/deploy-pages@v5

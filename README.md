@@ -24,6 +24,9 @@ pages this needs no account.
 
 ## Release it
 
+Each push to `main` is tested and then published to <https://michiruf-vibecoding.github.io/stick-together/> by
+`.github/workflows/publish.yml`. It needs the secret `PURR_CONSENSUS_PUBLISHER_TOKEN`, see below. By hand:
+
 The game is static files only: no server of ours runs anywhere. It works from any folder, and needs no special headers,
 so GitHub Pages will do. (Without the headers for cross-origin isolation the match runs on one thread, with the same results.)
 
