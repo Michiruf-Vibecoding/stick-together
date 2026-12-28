@@ -1,0 +1,55 @@
+:root {
+    --ink: #1c2230; --paper: #f6f3ec; --soft: #5f6879; --line: #1c223022; --accent: #f2a33a;
+    font: 15px/1.4 ui-rounded, "Nunito", "Segoe UI", system-ui, sans-serif; color: var(--ink);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #a9c6d8; }
+#game { display: block; width: 100vw; height: 100vh; touch-action: none; }
+#ui { position: fixed; inset: 0; pointer-events: none; user-select: none; }
+[hidden] { display: none !important; }
+
+.top { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); text-align: center; }
+.top .goal { display: inline-block; padding: 6px 16px; border-radius: 99px; background: var(--paper); font-weight: 700; white-space: nowrap; }
+.top .clock { margin-top: 4px; font-size: 24px; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; text-shadow: 0 2px 0 #1c223088; }
+.top .clock.late { color: #ff5d73; }
+
+.scores { position: absolute; top: 14px; left: 14px; display: grid; gap: 5px; }
+.chip { display: flex; align-items: center; gap: 8px; width: 190px; padding: 4px 10px 4px 6px; border-radius: 10px; background: #f6f3ece6; overflow: hidden; position: relative; }
+.chip.down { opacity: .55; }
+.chip i { flex: none; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--ink); background: var(--tint); }
+.chip b { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip.mine b { text-decoration: underline; text-underline-offset: 3px; }
+.chip span { font-weight: 800; font-variant-numeric: tabular-nums; }
+.chip u { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--tint); }
+
+.big { position: absolute; top: 34%; left: 0; right: 0; text-align: center; color: #fff; text-shadow: 0 3px 0 #1c2230aa, 0 0 24px #1c223066; }
+.big strong { display: block; font-size: clamp(34px, 7vw, 82px); line-height: 1.05; font-weight: 900; }
+.big span { font-size: clamp(16px, 2vw, 24px); font-weight: 700; }
+
+.label { position: absolute; left: 0; top: 0; padding: 0 6px; border-radius: 6px; font-size: 12px; font-weight: 700; color: #fff; background: #1c2230aa; white-space: nowrap; }
+
+.panel { position: absolute; right: 14px; top: 14px; width: 300px; max-height: calc(100vh - 28px); overflow: auto; padding: 16px; border-radius: 16px; background: var(--paper); pointer-events: auto; display: grid; gap: 14px; box-shadow: 0 6px 0 #1c223033; }
+.panel h1 { margin: 0; font-size: 22px; font-weight: 900; line-height: 1.1; }
+.panel h2 { margin: 0 0 6px; font-size: 14px; font-weight: 800; }
+.panel p { margin: 0; color: var(--soft); }
+.panel section { border-top: 2px solid var(--line); padding-top: 12px; }
+.row { display: flex; gap: 8px; align-items: center; }
+.row > * { min-width: 0; }
+.row .grow { flex: 1; }
+button, input, select { font: inherit; color: inherit; border-radius: 9px; border: 2px solid var(--ink); padding: 6px 10px; background: #fff; }
+input, select { width: 100%; }
+button { font-weight: 800; cursor: pointer; }
+button:hover:not(:disabled) { background: #ffe9c7; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #4aa8ff; outline-offset: 1px; }
+button.main { width: 100%; padding: 10px; font-size: 17px; background: var(--accent); }
+button.main:hover:not(:disabled) { background: #ffb95c; }
+button:disabled { opacity: .5; cursor: default; }
+.code { font-size: 22px; font-weight: 900; letter-spacing: 3px; user-select: text; }
+.note { font-size: 13px; min-height: 0; overflow-wrap: anywhere; }
+.note.bad { color: #c02538; }
+.seat { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 3px 0; }
+.seat button { padding: 1px 8px; font-size: 13px; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; margin: 0; font-size: 13px; }
+dt { font-weight: 800; } dd { margin: 0; color: var(--soft); }
+.open { position: absolute; right: 14px; bottom: 14px; pointer-events: auto; }
+@media (max-width: 720px) { .panel { width: min(300px, 78vw); } .scores .chip { width: 130px; } .top .goal { font-size: 12px; white-space: normal; } }

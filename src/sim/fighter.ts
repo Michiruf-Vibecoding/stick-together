@@ -158,6 +158,7 @@ export class Hand extends Simulated {
                     const speed = Math.min(17, 15 / Math.sqrt(Math.max(0.5, held.mass)));
                     held.push = held.push.add(way.scale(speed * held.mass));
                     torso.push = torso.push.sub(way.scale(Math.min(3, speed * held.mass * 0.2)));
+                    if (this.victim !== null) this.victim.reel = 40;
                     fighter.letGo = held;
                     this.drop();
                     View(() => fx.swing(at.x, at.y));
@@ -209,7 +210,7 @@ export class Hand extends Simulated {
         } else if (this.holding && this.held !== null) {
             force = error.scale(170 + 130 * this.held.mass).sub(moving.scale(14 + 9 * this.held.mass));
         } else {
-            force = error.scale(this.punch > 0 ? 900 : 300).sub(moving.scale(this.punch > 0 ? 9 : 13));
+            force = error.scale(this.punch > 0 ? 600 : 210).sub(moving.scale(this.punch > 0 ? 5 : 6.5));
         }
         const pull = Thing.limit(force, this.punch > 0 ? 190 : ARM_FORCE).scale(1 / 60);
         thing.push = thing.push.add(pull);
@@ -279,6 +280,8 @@ export class Fighter extends Simulated {
     /** Knocked out, for this round or until it is back. */
     out = false;
     limp = false;
+    /** Ticks it can hardly steer, after a hit or a throw. */
+    reel: i32 = 0;
     /** Ticks nobody can take hold of it, after it got free. */
     slippery: i32 = 0;
 
@@ -363,6 +366,7 @@ export class Fighter extends Simulated {
         else if (this.aim.lengthSq() < 0.02 && this.run !== 0) this.facing = this.run > 0 ? 1 : -1;
 
         if (this.stun > 0) this.stun -= 1;
+        if (this.reel > 0) this.reel -= 1;
         if (this.slippery > 0) this.slippery -= 1;
         if (this.punchWait > 0) this.punchWait -= 1;
         if (this.hop > 0) this.hop -= 1;
@@ -421,6 +425,7 @@ export class Fighter extends Simulated {
 
         // Running. In the air it steers, but never slows down what a swing or a throw gave it
         const goal = this.run * RUN_SPEED + floorSpeed;
+        if (this.reel > 0) accel *= 0.12;
         if (this.grounded || (this.run > 0 && v.x < goal) || (this.run < 0 && v.x > goal)) {
             v = new Vec2(v.x + Math.min(accel, Math.max(-accel, goal - v.x)), v.y);
         }
@@ -478,6 +483,7 @@ export class Fighter extends Simulated {
         const damage = friendly ? 0 : e.damage;
         this.health -= damage;
         if (e.stun > this.stun) this.stun = e.stun;
+        this.reel = 16;
         const at = e.at;
         const power = e.push.length();
         View(() => fx.hit(at.x, at.y, power));

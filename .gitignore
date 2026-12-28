@@ -1,5 +1,6 @@
 node_modules
 dist
+.env.local
 server-build
 # written by the Cheetah build
 src/game

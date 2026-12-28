@@ -23,7 +23,7 @@ export const GRAVITY = 25;
 export const TORSO_MASS = 0.9;
 export const HAND_MASS = 0.16;
 /** From the middle of the torso to the ground while standing. */
-export const RIDE_HEIGHT = 0.95;
+export const RIDE_HEIGHT = 1;
 export const SHOULDER_Y = 0.24;
 export const HEAD_Y = 0.62;
 export const HEAD_RADIUS = 0.21;
