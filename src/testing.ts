@@ -4,6 +4,7 @@ import type { Simulation } from "@purrnet/three";
 import { Controls } from "./sim/controls.js";
 import { Director } from "./sim/director.js";
 import { Fighter, Item, Stickman } from "./sim/fighter.js";
+import { Gun } from "./sim/items.js";
 import { Goal } from "./sim/goals.js";
 import { Block, Prop, RopeLink, Zone } from "./sim/kit.js";
 import { Member } from "./sim/member.js";
@@ -11,7 +12,7 @@ import { Round } from "./sim/round.js";
 import type { Devices } from "./view/devices.js";
 
 /** What a test holds down in one seat. */
-type Held = { x?: number; y?: number; aim?: [number, number]; jump?: boolean; hit?: boolean; grab?: boolean };
+type Held = { x?: number; y?: number; aim?: [number, number]; jump?: boolean; hit?: boolean; grab?: boolean; block?: boolean };
 
 export function expose(sim: Simulation, devices: Devices): void {
     let held: Record<number, Held> | null = null;
@@ -26,6 +27,7 @@ export function expose(sim: Simulation, devices: Devices): void {
             input[`aim${seat}`] = new Vec2(...(h.aim ?? [0, 0]));
             input[`jump${seat}`] = h.jump ?? false;
             input[`hit${seat}`] = h.hit ?? false;
+            input[`block${seat}`] = h.block ?? false;
             input[`grab${seat}`] = h.grab ?? false;
         }
         return input as unknown as Controls;
@@ -49,9 +51,9 @@ export function expose(sim: Simulation, devices: Devices): void {
             })),
             fighters: sim.entities(Stickman).map(({ fighter: f, thing }) => ({
                 tint: f.tint, side: f.side, ...xy(thing.at), vx: thing.velocity.x, vy: thing.velocity.y, angle: thing.angle,
-                health: f.health, out: f.out, limp: f.limp, grounded: f.grounded, cling: f.cling, carries: f.carries, holders: thing.holders,
+                health: f.health, out: f.out, limp: f.limp, grounded: f.grounded, cling: f.cling, carries: f.carries, guarding: f.guarding, seat: f.seat, holders: thing.holders,
             })),
-            items: sim.entities(Item).map((i) => ({ kind: i.constructor.name, ...xy(i.place), held: i.holder !== null })),
+            items: sim.entities(Item).map((i) => ({ kind: i.constructor.name, ammo: i instanceof Gun ? i.ammo : -1, ...xy(i.place), held: i.holder !== null })),
             props: sim.entities(Prop).map((p) => ({ cargo: p.cargo, ...xy(p.thing?.at), side: p.thing?.lastSide ?? -1 })),
             counts: {
                 blocks: sim.entities(Block).length, links: sim.entities(RopeLink).length, zones: sim.entities(Zone).length,

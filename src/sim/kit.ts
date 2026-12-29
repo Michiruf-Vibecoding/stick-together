@@ -5,12 +5,12 @@ import {
 import { Item } from "./fighter.js";
 import { ItemKind, Items } from "./items.js";
 import { LevelPart } from "./part.js";
-import { NO_SIDE, Round } from "./round.js";
+import { NO_SIDE, Phase, Round } from "./round.js";
 import { Thing } from "./thing.js";
 import { L_LEDGE, L_PROP, L_ROPE, L_WORLD } from "./tuning.js";
 
 /** What a block is made of. It decides how it looks and how it behaves. */
-export enum Stuff { Ground, Ice, Rubber, Danger, Ledge, Platform, Peg }
+export enum Stuff { Ground, Ice, Rubber, Danger, Ledge, Platform, Peg, Saw, Tile }
 export enum ZoneKind { Exit, DropOff, Hill, Checkpoint }
 
 /** A solid block of the level. */
@@ -36,6 +36,23 @@ export class Mover extends Simulated {
         const swing = 0.5 - 0.5 * Math.cos(this.age / this.period * 6.2831853);
         body.velocity = this.home.add(this.travel.scale(swing)).sub(body.position).scale(1 / step);
         body.spin = this.turning;
+    }
+}
+
+/** A tile that shakes, and then falls out of the level. */
+export class Crumble extends Simulated {
+    /** Ticks of play until it falls. */
+    wait: i32 = 600;
+
+    @simulate hang(body: Physics2D.Body) {
+        if (Round.phase === Phase.Playing || this.wait <= 0) this.wait -= 1;
+        if (this.wait > 70) return;
+        if (this.wait > 0) {
+            body.velocity = new Vec2(this.wait % 6 < 3 ? 1.6 : -1.6, 0);
+            return;
+        }
+        body.velocity = new Vec2(0, Math.max(-22, body.velocity.y - 0.4));
+        if (body.position.y < Round.floor - 3) this.destroy();
     }
 }
 
@@ -90,10 +107,11 @@ export class Zone extends Simulated {
     }
 }
 
-/** Brings an item, and another once that one was taken. */
+/** Brings an item, and another once that one was taken. With a spread they fall from the sky, one after the other. */
 export class Dispenser extends Simulated {
     kind: ItemKind = ItemKind.Any;
     at = Vec2.zero;
+    spread = 0;
     every: i32 = 420;
     wait: i32 = 60;
 
@@ -106,11 +124,11 @@ export class Dispenser extends Simulated {
             count += 1;
             if (item.place.distance(this.at) < 1.5) near = true;
         }
-        if (near || count >= 10) {
+        if ((near && this.spread === 0) || count >= 9) {
             this.wait = 60;
             return;
         }
-        Items.make(this.kind, this.at);
+        Items.make(this.kind, this.at.add(new Vec2((Math.random() * 2 - 1) * this.spread, 0)));
         this.wait = this.every;
     }
 }
@@ -125,6 +143,12 @@ export const Lift = defineEntity({
     block: Block, thing: Thing, part: LevelPart, mover: Mover,
     body: new Physics2D.Body({ type: "kinematic" }),
     shape: new Physics2D.BoxCollider({ friction: 0.9 }),
+});
+
+export const Tile = defineEntity({
+    block: Block, thing: Thing, part: LevelPart, crumble: Crumble,
+    body: new Physics2D.Body({ type: "kinematic" }),
+    shape: new Physics2D.BoxCollider({ friction: 0.7 }),
 });
 
 export const Crate = defineEntity({
@@ -184,6 +208,25 @@ export class Kit extends Simulated {
         });
     }
 
+    /** A saw blade that goes there and back like a lift. It knocks out on touch. */
+    static saw(x: number, y: number, size: number, dx: number, dy: number, period: number) {
+        const home = new Vec2(x, y);
+        Lift.spawn({
+            block: { stuff: Stuff.Saw, size: new Vec2(size, size) }, thing: { fixed: true, grippy: false, deadly: true },
+            mover: { home, travel: new Vec2(dx, dy), period, turning: 9 },
+            body: { position: home }, shape: { size: new Vec2(size * 0.75, size * 0.75) },
+        });
+    }
+
+    /** A piece of floor that falls after `seconds` of play. */
+    static tile(x: number, y: number, w: number, h: number, seconds: number) {
+        const size = new Vec2(w, h);
+        Tile.spawn({
+            block: { stuff: Stuff.Tile, size }, thing: { fixed: true }, crumble: { wait: Math.round(seconds * 60) },
+            body: { position: new Vec2(x, y) }, shape: { size },
+        });
+    }
+
     static crate(x: number, y: number, size: number) {
         const box = new Vec2(size, size);
         Crate.spawn({
@@ -229,5 +272,18 @@ export class Kit extends Simulated {
 
     static items(x: number, y: number, kind: ItemKind, seconds: i32) {
         Source.spawn({ dispenser: { at: new Vec2(x, y), kind, every: seconds * 60 }, position: new Vec3(x, y, 0) });
+    }
+
+    /** Weapons fall from the sky, anywhere up to `spread` from the middle. */
+    static drops(spread: number, seconds: number) {
+        Source.spawn({ dispenser: { at: new Vec2(0, 11), spread, every: Math.round(seconds * 60), wait: 20 }, position: new Vec3(0, 11, 0) });
+    }
+
+    /** Eight starts, from the outside in, so that two or three begin far apart. */
+    static starts(x: number, y: number, step: number) {
+        for (let i: i32 = 0; i < 8; i++) {
+            const out = x - Math.floor(i / 2) * step;
+            Kit.start(i % 2 === 0 ? -out : out, y, -1);
+        }
     }
 }

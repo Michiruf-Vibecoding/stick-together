@@ -8,7 +8,9 @@ type Effects = {
     jump(x: number, y: number): void;
     land(x: number, y: number): void;
     bounce(x: number, y: number): void;
-    shot(x: number, y: number, angle: number): void;
+    shot(x: number, y: number, angle: number, kick: number): void;
+    /** Something was blocked. */
+    clang(x: number, y: number): void;
     spark(x: number, y: number): void;
     fuse(x: number, y: number): void;
     blast(x: number, y: number, radius: number): void;
@@ -31,6 +33,6 @@ function tell<K extends keyof Effects>(name: K) {
 
 export const fx: Effects = {
     hit: tell("hit"), knockout: tell("knockout"), swing: tell("swing"), grab: tell("grab"), jump: tell("jump"),
-    land: tell("land"), bounce: tell("bounce"), shot: tell("shot"), spark: tell("spark"), fuse: tell("fuse"),
+    land: tell("land"), bounce: tell("bounce"), shot: tell("shot"), clang: tell("clang"), spark: tell("spark"), fuse: tell("fuse"),
     blast: tell("blast"), appear: tell("appear"), checkpoint: tell("checkpoint"),
 };

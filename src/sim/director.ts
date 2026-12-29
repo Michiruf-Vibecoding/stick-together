@@ -5,18 +5,19 @@ import {
 import { fx } from "../view/fx.js";
 import { Fighter } from "./fighter.js";
 import { Goals } from "./goals.js";
-import { Items, ItemKind, Shot } from "./items.js";
+import { Items, Shot } from "./items.js";
 import { Kit, Prop, SpawnPoint, Zone, ZoneKind } from "./kit.js";
 import { LEVEL_COUNT, Levels } from "./levels/index.js";
 import { Member } from "./member.js";
 import { LevelPart } from "./part.js";
-import { DRAW, NO_SIDE, Phase, Round, Teaming } from "./round.js";
-import { COUNTDOWN, DECIDED, FINISHED, GRAVITY, MAX_MEMBERS, MAX_SEATS } from "./tuning.js";
+import { DRAW, GoalKind, NO_SIDE, Phase, Round, Teaming } from "./round.js";
+import { COUNTDOWN, COUNTDOWN_SHORT, DECIDED, FINISHED, GRAVITY, MAX_MEMBERS, MAX_SEATS } from "./tuning.js";
 
 /** What the match plays: a level's number, or one of these. */
 export const PLAY_ALL = 0;
 export const PLAY_VERSUS = -1;
 export const PLAY_TOGETHER = -2;
+export const PLAY_ARENAS = -3;
 
 /** Somebody who wants a place. A new member can't be found until the tick after, so they come in one a tick. */
 class Newcomer extends Simulated {
@@ -28,9 +29,9 @@ class Newcomer extends Simulated {
 export class Director extends Simulated {
     /** Who chooses what is played: whoever has been here longest. */
     static leader: PlayerID = noPlayer;
-    static playlist: i32 = 1;
+    static playlist: i32 = PLAY_ARENAS;
     /** Points that win the match. */
-    static target: i32 = 5;
+    static target: i32 = 10;
     /** Ticks until the fighters are placed, once a level was built. */
     static placing: i32 = 0;
     static joined: i32 = 0;
@@ -141,7 +142,7 @@ export class Director extends Simulated {
     }
 
     @command choose(playlist: i32, target: i32, sender?: Sender) {
-        if (sender! !== Director.leader || playlist < PLAY_TOGETHER || playlist >= LEVEL_COUNT) return;
+        if (sender! !== Director.leader || playlist < PLAY_ARENAS || playlist >= LEVEL_COUNT) return;
         Director.playlist = playlist;
         Director.target = Math.min(20, Math.max(1, target));
     }
@@ -154,6 +155,7 @@ export class Director extends Simulated {
         const fitting: i32[] = [];
         for (let level: i32 = 1; level < LEVEL_COUNT; level++) {
             const together = Levels.info(level).teaming === Teaming.Together;
+            if (Director.playlist === PLAY_ARENAS && Levels.info(level).goal !== GoalKind.Survive) continue;
             if (Director.playlist === PLAY_VERSUS && together) continue;
             if (Director.playlist === PLAY_TOGETHER && !together) continue;
             if (level !== Round.level) fitting.push(level);
@@ -184,7 +186,7 @@ export class Director extends Simulated {
         Round.floor = info.floor;
         Round.winner = NO_SIDE;
         Round.phase = level === 0 ? Phase.Lobby : Phase.Countdown;
-        Round.timer = level === 0 ? -1 : COUNTDOWN;
+        Round.timer = level === 0 ? -1 : info.goal === GoalKind.Survive ? COUNTDOWN_SHORT : COUNTDOWN;
         if (level > 0) Round.number += 1;
         Director.takeSides();
         Levels.build(level);
@@ -349,7 +351,6 @@ export class Director extends Simulated {
     }
 
     @dev @command give(kind: i32, x: number, y: number, _sender?: Sender) {
-        const which: ItemKind = kind === 1 ? ItemKind.Bat : kind === 2 ? ItemKind.Blaster : ItemKind.Bomb;
-        Items.make(which, new Vec2(x, y));
+        Items.make(kind, new Vec2(x, y));
     }
 }

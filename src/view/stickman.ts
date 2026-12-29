@@ -1,7 +1,8 @@
-// Draws a fighter: the match has only a torso and says what it does. Its arms and legs are made up here.
+// Draws a fighter. The match has only its torso; head, arms and legs are loose weights here, pulled to where they should be
+// by muscles: strong ones while it stands, none while it tumbles. So they swing, lag behind and flop over edges.
 import * as THREE from "three";
 import { Cling, type Fighter } from "../sim/fighter.js";
-import { ARM_LENGTH, CARRY_REACH, HAND_REACH, HEAD_RADIUS, HEAD_Y, PUNCH_TICKS, RIDE_HEIGHT, SHOULDER_Y } from "../sim/tuning.js";
+import { ARM_LENGTH, BLOCK_TICKS, CARRY_REACH, HAND_REACH, HEAD_RADIUS, HEAD_Y, PUNCH_TICKS, RIDE_HEIGHT, SHOULDER_Y } from "../sim/tuning.js";
 
 const THICK = 0.085;
 const rod = new THREE.CylinderGeometry(1, 1, 1, 10);
@@ -10,6 +11,53 @@ const up = new THREE.Vector3(0, 1, 0);
 const dark = new THREE.MeshBasicMaterial({ color: "#1c2230" });
 const barBack = new THREE.MeshBasicMaterial({ color: "#1c2230", transparent: true, opacity: 0.55 });
 const plane = new THREE.PlaneGeometry(1, 1);
+
+/** A solid block of the level, for limbs to lie on. */
+export type Solid = { x: number; y: number; w: number; h: number; angle: number };
+
+/** The end of a limb: a weight with a speed of its own. */
+class Weight {
+    readonly at = new THREE.Vector3();
+    readonly speed = new THREE.Vector3();
+
+    /** A muscle pulls it to `goal`, which moves with `carried`. `strength` 0 is limp. */
+    move(goal: THREE.Vector3, carried: { x: number; y: number }, strength: number, damping: number, seconds: number): void {
+        const steps = Math.max(1, Math.ceil(seconds * 240)), dt = seconds / steps;
+        for (let i = 0; i < steps; i++) {
+            const drag = strength > 0 ? 2 * damping * strength : 0.8;
+            this.speed.x += ((goal.x - this.at.x) * strength * strength - (this.speed.x - (strength > 0 ? carried.x : 0)) * drag) * dt;
+            this.speed.y += ((goal.y - this.at.y) * strength * strength - (this.speed.y - (strength > 0 ? carried.y : 0)) * drag - (strength > 0 ? 0 : 26)) * dt;
+            this.at.addScaledVector(this.speed, dt);
+        }
+    }
+
+    /** No further than `most` from where it's attached. */
+    tether(root: THREE.Vector3, most: number): void {
+        const way = this.at.clone().sub(root).setZ(0);
+        const far = way.length();
+        if (far <= most) return;
+        way.divideScalar(far);
+        this.at.copy(root).addScaledVector(way, most);
+        const out = this.speed.dot(way);
+        if (out > 0) this.speed.addScaledVector(way, -out);
+    }
+
+    /** Out of what is solid. */
+    collide(solids: readonly Solid[]): void {
+        const thick = 0.1;
+        for (const s of solids) {
+            const c = Math.cos(s.angle), n = Math.sin(s.angle), dx = this.at.x - s.x, dy = this.at.y - s.y;
+            const x = dx * c + dy * n, y = dy * c - dx * n;
+            const inX = s.w / 2 + thick - Math.abs(x), inY = s.h / 2 + thick - Math.abs(y);
+            if (inX <= 0 || inY <= 0) continue;
+            const px = inX < inY ? Math.sign(x) * inX : 0, py = inX < inY ? 0 : Math.sign(y) * inY;
+            this.at.x += px * c - py * n;
+            this.at.y += px * n + py * c;
+            if (inX < inY) this.speed.x *= -0.2;
+            else { this.speed.y *= -0.2; this.speed.x *= 0.8; }
+        }
+    }
+}
 
 /** A limb of two straight pieces with a round joint. */
 class Limb {
@@ -64,10 +112,11 @@ export class StickmanView {
     private readonly legs: Limb[];
     private readonly bar = new THREE.Group();
     private readonly barFill: THREE.Mesh;
-    private readonly feet = [new THREE.Vector3(), new THREE.Vector3()];
-    private readonly swing = [new THREE.Vector3(), new THREE.Vector3()];
-    /** Where the hands are, from the shoulder. */
-    private readonly hands = [new THREE.Vector3(-0.2, -0.3), new THREE.Vector3(0.2, -0.3)];
+    private readonly feet = [new Weight(), new Weight()];
+    private readonly hands = [new Weight(), new Weight()];
+    private readonly skull = new Weight();
+    private readonly shield = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 40), new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.85, depthWrite: false }));
+    private readonly glass = new THREE.Mesh(new THREE.CircleGeometry(0.93, 40), new THREE.MeshBasicMaterial({ color: "#bfe6ff", transparent: true, opacity: 0.3, depthWrite: false }));
     private stride = 0;
     private placed = false;
 
@@ -97,11 +146,11 @@ export class StickmanView {
         this.barFill = new THREE.Mesh(plane, new THREE.MeshBasicMaterial());
         this.barFill.position.z = 0.01;
         this.bar.add(back, this.barFill);
-        this.root.add(this.bar);
+        this.root.add(this.bar, this.shield, this.glass);
     }
 
     /** `torso` is the match's body as this frame shows it, `speed` its velocity. */
-    update(torso: THREE.Object3D, speed: { x: number; y: number }, limbs: string, head: string, seconds: number): void {
+    update(torso: THREE.Object3D, speed: { x: number; y: number }, limbs: string, head: string, seconds: number, solids: readonly Solid[]): void {
         const f = this.fighter;
         this.material.color.set(limbs);
         this.headMaterial.color.set(head);
@@ -118,35 +167,46 @@ export class StickmanView {
         const at = torso.position;
         const from = (x: number, y: number, z = 0) => new THREE.Vector3(x, y, z).applyQuaternion(torso.quaternion).add(at);
         const hip = from(0, -0.27), neck = from(0, SHOULDER_Y + 0.14);
+        const top = from(0, HEAD_Y);
+        if (!this.placed) {
+            this.skull.at.copy(top);
+            for (const hand of this.hands) hand.at.copy(neck);
+            for (const foot of this.feet) foot.at.copy(from(0, -0.9));
+        }
         stretch(this.trunk, hip, neck);
-        this.head.position.copy(from(0, HEAD_Y));
-
+        // The head nods, never far from where the match has it
+        this.skull.move(top, speed, f.limp ? 16 : 26, 0.3, seconds);
+        const nod = this.skull.at.clone().sub(top).setZ(0).clampLength(0, 0.13);
+        this.skull.at.copy(top).add(nod);
+        this.head.position.copy(this.skull.at);
         for (const [i, eye] of this.eyes.entries()) {
-            eye.position.copy(from(f.facing * 0.07 + (i === 0 ? -0.055 : 0.055), HEAD_Y + 0.03, HEAD_RADIUS + 0.02));
+            eye.position.copy(from(f.facing * 0.07 + (i === 0 ? -0.055 : 0.055), HEAD_Y + 0.03, HEAD_RADIUS + 0.02)).add(nod);
             eye.visible = !f.limp;
         }
         for (const cross of this.crosses) {
-            cross.position.copy(from(f.facing * 0.05 + (cross.userData.side as number) * 0.08, HEAD_Y + 0.02, HEAD_RADIUS + 0.04));
+            cross.position.copy(from(f.facing * 0.05 + (cross.userData.side as number) * 0.08, HEAD_Y + 0.02, HEAD_RADIUS + 0.04)).add(nod);
             cross.visible = f.limp;
         }
 
-        // Arms: quick to where the fighter says, loose while it tumbles. The elbows point down and out
+        // Arms: firm where the match needs the hand, loose otherwise. The elbows point down and out
         for (const [i, arm] of this.arms.entries()) {
             const front = i === (f.facing > 0 ? 1 : 0);
             const shoulder = from(0, SHOULDER_Y, front ? 0.12 : -0.12);
             const hand = this.hands[i]!;
-            const goal = this.handGoal(i, front, shoulder, torso);
-            const quick = f.punch > 0 || f.carries > 0 ? 55 : f.limp ? 9 : 24;
-            hand.lerp(goal, 1 - Math.exp(-seconds * quick));
-            const end = shoulder.clone().add(hand).setZ(shoulder.z);
-            arm.pose(shoulder, end, ARM_LENGTH + 0.04, hand.x > 0 ? -1 : 1);
+            const goal = this.handGoal(i, front, shoulder, torso).add(shoulder);
+            const firm = (f.punch > 0 && f.punchArm === i) || (f.carries === 1 && front) || f.carries === 2 || f.cling !== Cling.None;
+            hand.move(goal, speed, f.limp ? 0 : firm ? 75 : 21, firm ? 0.9 : 0.32, seconds);
+            if (f.limp) hand.collide(solids);
+            hand.tether(shoulder, ARM_LENGTH);
+            hand.at.z = shoulder.z;
+            arm.pose(shoulder, hand.at, ARM_LENGTH + 0.04, hand.at.x > shoulder.x ? -1 : 1);
         }
 
         // Legs: feet on springs that chase where a step would put them
         this.stride += speed.x * seconds * 3.1;
         const running = Math.min(1, Math.abs(speed.x) / 5);
         for (const [i, leg] of this.legs.entries()) {
-            const foot = this.feet[i]!, swing = this.swing[i]!;
+            const foot = this.feet[i]!;
             const side = i === 0 ? -1 : 1;
             const goal = new THREE.Vector3();
             if (f.grounded) {
@@ -154,19 +214,26 @@ export class StickmanView {
                 goal.set(at.x + side * 0.16 * (1 - running) + Math.sin(phase) * 0.42 * running,
                     at.y - RIDE_HEIGHT + 0.1 + Math.max(0, Math.cos(phase)) * 0.3 * running, 0);
             } else {
-                goal.copy(from(side * 0.17, f.limp ? -0.85 : -0.8));
+                // Trailing behind in the air, and pulled up while it rises
+                goal.copy(from(side * 0.2 + (i === 0 ? 0.1 : 0) * f.facing, speed.y > 2 ? -0.7 : -0.86));
                 goal.x -= speed.x * 0.02;
-                goal.y -= Math.max(-0.2, Math.min(0.2, speed.y * 0.02));
             }
-            if (!this.placed) foot.copy(goal);
-            const stiff = f.grounded ? 34 : f.limp ? 9 : 14;
-            swing.lerp(goal.clone().sub(foot).multiplyScalar(stiff), 1 - Math.exp(-seconds * (f.grounded ? 60 : 12)));
-            foot.addScaledVector(swing, Math.min(seconds, 1 / 30));
-            const away = foot.clone().sub(hip);
-            if (away.length() > 0.68) foot.copy(hip).addScaledVector(away.normalize(), 0.68);
-            leg.pose(hip.clone().setZ(side * 0.07), foot.clone().setZ(side * 0.07), 0.7, f.facing);
+            foot.move(goal, speed, f.limp ? 0 : f.grounded ? 48 : 17, f.grounded ? 0.8 : 0.3, seconds);
+            if (f.limp) foot.collide(solids);
+            foot.tether(hip, 0.7);
+            foot.at.z = side * 0.07;
+            leg.pose(hip.clone().setZ(side * 0.07), foot.at, 0.7, f.facing);
         }
         this.placed = true;
+
+        this.shield.visible = this.glass.visible = f.guarding;
+        if (f.guarding) {
+            const size = 0.75 + 0.45 * f.stamina / BLOCK_TICKS;
+            for (const mesh of [this.shield, this.glass]) {
+                mesh.position.set(at.x, at.y + 0.05, 0.5);
+                mesh.scale.setScalar(size);
+            }
+        }
 
         const health = Math.max(0, f.health / 100);
         this.bar.visible = health < 1 && !f.out;
@@ -181,6 +248,7 @@ export class StickmanView {
         const f = this.fighter;
         const { x, y } = f.reach;
         if (f.limp) return new THREE.Vector3(i ? 0.5 : -0.5, 0.35, 0).applyQuaternion(torso.quaternion);
+        if (f.guarding) return new THREE.Vector3(x * 0.55 - y * (i ? 0.2 : -0.2), y * 0.55 + x * (i ? 0.2 : -0.2), 0);
         if (f.cling !== Cling.None && !(f.punch > 0 && f.punchArm === i)) {
             // Hand over hand
             const step = Math.sin((torso.position.x + torso.position.y) * 5 + i * Math.PI) * 0.16;
@@ -204,6 +272,8 @@ export class StickmanView {
         this.root.removeFromParent();
         this.material.dispose();
         this.headMaterial.dispose();
-        (this.barFill.material as THREE.Material).dispose();
+        for (const mesh of [this.barFill, this.shield, this.glass]) (mesh.material as THREE.Material).dispose();
+        this.shield.geometry.dispose();
+        this.glass.geometry.dispose();
     }
 }

@@ -5,7 +5,8 @@
 
 ## In one sentence
 
-Quick stickmen who punch, grab and throw scramble around small physics playgrounds, and depending on the round
+Floppy stickmen fight with absurd weapons that kick back harder than they should, in tiny arenas that change every few
+seconds, and depending on the round
 they either need each other or need to get rid of each other.
 
 ## Where it sits
@@ -23,16 +24,25 @@ Only the goal of the round changes.
 
 ## What a player can do
 
-First of all it is a fast brawler. Every move happens the moment the button is pressed.
+First of all it is a fast brawl with weapons. Every move happens the moment the button is pressed.
 
 - **Run and jump.** Quick, with good control in the air. A short press is a small jump. Walls can be jumped off.
 - **Aim** with the mouse or a stick.
+- **Pick up weapons** by walking into them. They keep falling from the sky.
+- **Shoot.** Every gun kicks back: a shotgun throws you across the arena, and a minigun pointed down lifts you. An empty gun is
+  thrown at somebody.
+- **Block** for a moment. Bullets fly back to where you point, and a blocked punch makes the puncher tumble.
 - **Punch**, or use what you hold: one button. A hit lands with a short freeze and sends the other one tumbling. Four punches knock
   out, and the more somebody is hurt, the further they fly.
 - **Grab, then throw:** one button. The first press takes an item, a crate or somebody, the next one throws. Somebody thrown at a wall
   or into others hurts. A friend who is thrown lands on their feet: that's how you get them over a gap.
 - **Climb.** Holding the same button at a wall, a rope or under a ledge holds on, and moving climbs.
 - **Struggle free.** Being held is never forever: tapping jump loosens the grip.
+
+## The weapons
+
+Bat, pistol, shotgun, rocket launcher, minigun, a gun that shoots crates, a bomb, and a black hole that pulls everybody in before it
+goes off.
 
 ## What a round is
 
@@ -42,7 +52,11 @@ First of all it is a fast brawler. Every move happens the moment the button is p
 4. Points are given and the next level comes up. After enough points the match has a winner, and everyone returns to the
    lobby.
 
-The lobby is a playground itself: while waiting, players can already run around and throw each other.
+A round of last one standing takes seconds, not minutes, and the next arena is always another one: elevators, trampolines, a
+windmill, a floor that falls away, ice under a saw, a pile of crates, two rooftops.
+
+The lobby is a playground itself: while waiting, players can already run around and fight, and the controls are written where you
+need them.
 
 ## Goals are building blocks
 
@@ -81,7 +95,7 @@ A round can also have a time limit, and can bring players back after they fall, 
 
 - Simple and readable: thick, brightly coloured stick figures against calm, flat scenery. You always know which one is
   you.
-- One screen for everybody. The camera moves and zooms to keep all players in view.
+- One screen for everybody. An arena fits on it and stands still; in larger levels the camera follows the players.
 - Physical and funny before precise. Losing should make people laugh.
 - Effects and sounds underline hits, grabs, falls and wins.
 

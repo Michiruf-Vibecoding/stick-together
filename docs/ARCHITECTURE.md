@@ -23,7 +23,7 @@ start). The match reaches the page only through `View(() => fx.…)`, for effect
 | `controls.ts` | One machine's input. PurrNet knows one player a machine, so it has four seats in it |
 | `thing.ts` | What everything solid has: who touched it last, whether it can be held, what is pushing it |
 | `fighter.ts` | The fighter: moving, punching, carrying, climbing, being hit, and the bots; `Item`, the base of what it uses |
-| `items.ts` | Bat, blaster, bomb |
+| `items.ts` | Bat, bomb, and `Gun`, whose `kind` decides what it shoots and how hard it kicks; `Shot`, `Junk` |
 | `kit.ts` | The parts levels are made of, and `Kit`, which builds them |
 | `levels/` | The levels, and their list |
 | `round.ts`, `goals.ts` | The state of the round, and who wins it |
@@ -31,7 +31,8 @@ start). The match reaches the page only through `View(() => fx.…)`, for effect
 
 A fighter is one body held up by a spring where its legs would be. Everything it does is done there, at once: a punch is an
 area in front of it, what it carries is steered to the end of its arms, climbing sets its speed. Only a rope is a real joint. Its
-arms and legs are drawn by `view/stickman.ts` and don't exist in the match. The first version had hands with bodies of their own;
+head, arms and legs are weights on springs in `view/stickman.ts`, limp while it tumbles, and don't exist in the match: they may differ from
+one computer to the next, and never decide anything. The first version had hands with bodies of their own;
 that made every move slow and clumsy.
 
 A hit freezes both fighters for `FREEZE` ticks, then sends the one that was hit tumbling for `stun` ticks. The numbers that decide how
@@ -42,10 +43,13 @@ that feels are in `tuning.ts`. Bots are the last part of `fighter.ts`.
 **A level.** Copy one in `src/sim/levels`. `info()` gives the goal, teams, time and respawn; `build()` places parts with `Kit`:
 
 `ground` `ice` `rubber` `danger` `ledge` `block` (any material, turned) · `lift` (moves, turns) · `rope` · `crate` · `cargo` ·
-`items` · `checkpoint` · `zone` (exit, drop-off, hill) · `start`
+`saw` · `tile` (falls after a while) · `items` · `drops` (weapons from the sky) · `starts` · `checkpoint` · `zone` (exit, drop-off, hill) · `start`
 
 Then add it to `levels/index.ts` (three places), and its colors to `THEMES` in `src/view/stage.ts`. Reach needs an exit zone, Deliver a
 cargo and drop-offs, Hold a hill zone. Place eight starts, or four a team: more fighters than starts share them.
+
+**An arena.** A method in `levels/arenas.ts`, its title, and `LEVEL_COUNT`. It has to fit on the still screen: 11 to each side, and from
+-4 to 9 in height.
 
 **A goal.** A class in `goals.ts` with `judge()` (each tick; calls `Round.decide(side)`) and `ahead()` (who wins when time runs out),
 its `GoalKind`, a line in `Goals.begin`, and its words in `view/words.ts`.
@@ -58,6 +62,8 @@ its `GoalKind`, a line in `Goals.begin`, and its words in `view/words.ts`.
 - On the page, a reference to an entity made of several parts gives only one of the parts. Match by `family` or `tint` instead.
 - The match can't have tables of data at the top of a file, only plain constants. Use a method.
 - `git clean` or a fresh checkout has no `src/game`. `npm run dev` or `npm run build` writes it, and `tsc` needs it.
+
+- `src/game` is shared: the release test and `npm run build` overwrite what a running dev server uses. Restart it afterwards.
 
 ## Tests
 

@@ -24,6 +24,12 @@ export class Controls extends Input {
     @dontExtrapolate hit2 = false;
     @dontExtrapolate hit3 = false;
 
+    // Bounces shots back and stops punches
+    block0 = false;
+    block1 = false;
+    block2 = false;
+    block3 = false;
+
     grab0 = false;
     grab1 = false;
     grab2 = false;

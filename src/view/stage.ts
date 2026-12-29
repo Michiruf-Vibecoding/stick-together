@@ -67,8 +67,8 @@ export class Stage {
         this.shaking = Math.min(0.8, this.shaking + power);
     }
 
-    /** Moves the camera so that all of `points` are in view. */
-    follow(points: readonly THREE.Vector3[], seconds: number): void {
+    /** Moves the camera so that all of `points` are in view. An arena stands still on the screen as a whole. */
+    follow(points: readonly THREE.Vector3[], arena: boolean, seconds: number): void {
         const width = this.canvas.clientWidth, height = this.canvas.clientHeight;
         const ratio = this.renderer.getPixelRatio();
         if (this.canvas.width !== Math.floor(width * ratio) || this.canvas.height !== Math.floor(height * ratio)) {
@@ -76,7 +76,11 @@ export class Stage {
             this.camera.aspect = width / Math.max(1, height);
             this.camera.updateProjectionMatrix();
         }
-        if (points.length > 0) {
+        if (arena) {
+            this.look.x = 0;
+            this.look.y = 2.6;
+            this.look.high = Math.max(14, 24 / this.camera.aspect);
+        } else if (points.length > 0) {
             const box = new THREE.Box3().setFromPoints(points as THREE.Vector3[]);
             const wide = box.max.x - box.min.x + 7, high = box.max.y - box.min.y + 6.5;
             const size = Math.min(30, Math.max(11, high, wide / this.camera.aspect));

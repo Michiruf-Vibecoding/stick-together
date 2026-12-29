@@ -17,7 +17,7 @@ export function goalWords(goal: GoalKind, teaming: Teaming): string {
         case GoalKind.Reach: return together ? "Get everybody to the exit" : teaming === Teaming.Teams ? "Get your whole team to the exit first" : "Reach the exit first";
         case GoalKind.Deliver: return together ? "Bring the ball to the drop-off" : "Bring the ball to your drop-off";
         case GoalKind.Hold: return together ? "Hold the marked zone" : "Hold the marked zone alone";
-        default: return "Warm up. Grab, climb, throw";
+        default: return "";
     }
 }
 

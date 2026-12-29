@@ -39,8 +39,12 @@ export class Hud {
     /** `heads` says where to write each member's name, `standing` who is up: both by color. */
     update(members: readonly Member[], heads: ReadonlyMap<number, THREE.Vector3>, standing: ReadonlySet<number>): void {
         const { phase, timer, teaming, winner } = Round;
+        // In an arena everybody knows what to do, and the clock only matters at the end
+        const arena = Round.goal === GoalKind.Survive;
+        this.goal.hidden = phase === Phase.Lobby || arena;
+        this.scores.hidden = phase === Phase.Lobby;
         say(this.goal, goalWords(Round.goal, teaming));
-        const timed = phase === Phase.Playing && timer >= 0;
+        const timed = phase === Phase.Playing && timer >= 0 && (!arena || timer < 900);
         this.clock.hidden = !timed;
         if (timed) {
             const left = Math.ceil(timer / 60);
@@ -67,19 +71,20 @@ export class Hud {
         let text = "", note = "", color = "#ffffff";
         if (phase === Phase.Countdown) {
             const left = Math.ceil(timer / 60);
-            text = left > 2 ? levelTitle(Round.level) : String(left);
-            note = `${goalWords(Round.goal, teaming)} (${teamingWords(teaming)})`;
-            if (left !== this.counted && left <= 2 && left > 0) this.sound.beep(false);
+            const arena = Round.goal === GoalKind.Survive;
+            text = left > 2 || arena ? levelTitle(Round.level) : String(left);
+            note = arena && Round.number > 1 ? "" : `${goalWords(Round.goal, teaming)} (${teamingWords(teaming)})`;
+            if (!arena && left !== this.counted && left <= 2 && left > 0) this.sound.beep(false);
             this.counted = left;
         } else if (phase === Phase.Decided) {
             ({ text, color } = winnerWords(winner, teaming, members));
-            note = `First to ${Director.target}`;
+            note = "";
         } else if (phase === Phase.Finished) {
             const best = Math.max(...members.map((m) => m.score));
             const winners = members.filter((m) => m.score === best);
             text = winners.length === members.length && members.length > 1 ? "Everybody wins the match!" : `${winners.map((m) => m.name).join(" and ")} won the match`;
             color = winners.length === 1 ? tintOf(winners[0]!.tint) : "#ffd84a";
-            note = "Back to the playground in a moment";
+            note = "Back to the lobby in a moment";
         }
         this.big.hidden = text === "";
         say(this.bigText, text);

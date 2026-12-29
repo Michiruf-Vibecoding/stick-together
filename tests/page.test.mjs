@@ -10,21 +10,28 @@ async function real(start) {
 
 export async function theMenuRunsAMatch(start) {
     const page = await real(start);
+    await page.getByRole("button", { name: "Play here" }).click();
+    await page.getByRole("button", { name: "+ Bot" }).click();
+    await until(page, "a dummy comes", (s) => s.members.length === 2);
+    await page.getByRole("button", { name: "Remove bot" }).click();
+    await until(page, "the dummy goes", (s) => s.members.length === 1);
+    await page.getByRole("button", { name: "+ Bot" }).click();
+    await until(page, "a dummy comes", (s) => s.members.length === 2);
+    await page.getByRole("button", { name: "Menu" }).click();
     await page.getByLabel("Your name").fill("Ada");
     await page.keyboard.press("Enter");
     await until(page, "the name is taken", (s) => s.members[0].name === "Ada");
-    await page.getByRole("button", { name: "+" }).click();
-    await until(page, "a dummy comes", (s) => s.members.length === 2);
-    await page.getByRole("button", { name: "−" }).click();
-    await until(page, "the dummy goes", (s) => s.members.length === 1);
-    await page.getByRole("button", { name: "+" }).click();
-    await until(page, "a dummy comes", (s) => s.members.length === 2);
+    await page.getByLabel("What to play").selectOption({ label: "Everything" });
+    await until(page, "the choice is taken", (s) => s.director.playlist === 0);
+    await page.getByRole("button", { name: "Close" }).click();
     const team = (await state(page)).members[0].team;
     await page.getByRole("button", { name: /team$/ }).click();
     await until(page, "it switches teams", (s, t) => s.members.find((m) => m.mine).team !== t, team);
+    await page.getByRole("button", { name: "Menu" }).click();
     await page.getByLabel("What to play").selectOption({ label: "All together" });
     await page.getByLabel("Points to win").selectOption("3");
     await until(page, "the choice is taken", (s) => s.director.playlist === -2 && s.director.target === 3);
+    await page.getByRole("button", { name: "Close" }).click();
     await page.getByRole("button", { name: "Start" }).click();
     await until(page, "a level for everybody together begins", (s) => s.round.phase === 1 && s.round.teaming === 2);
     await until(page, "it's played after the countdown", (s) => s.round.phase === 2);
@@ -33,13 +40,15 @@ export async function theMenuRunsAMatch(start) {
     const { number } = (await state(page)).round;
     await page.getByRole("button", { name: "Skip level" }).click();
     await until(page, "the next level comes", (s, n) => s.round.number === n + 1, number);
-    await page.getByRole("button", { name: "Back to playground" }).click();
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Back to lobby" }).click();
     await until(page, "it's the lobby again", (s) => s.round.phase === 0 && s.round.level === 0);
     await page.getByRole("button", { name: "Start" }).waitFor();
 }
 
 export async function arrowKeysAndAGamepadJoinIn(start) {
     const page = await real(start);
+    await page.getByRole("button", { name: "Play here" }).click();
     await page.keyboard.press("KeyD");
     await page.keyboard.press("Enter");
     await until(page, "the arrow keys have a fighter", (s) => s.members.some((m) => m.seat === 1) && s.fighters.length === 2);
@@ -63,6 +72,6 @@ export async function arrowKeysAndAGamepadJoinIn(start) {
     await wait(page, 100);
     check(await at(1) > before[1] + 0.8, "the arrow keys run right");
     check(await at(2) < before[2] - 0.8, "the gamepad runs left");
-    await page.getByRole("button", { name: "Out" }).last().click();
+    await page.getByRole("button", { name: "Remove Player 3" }).click();
     await until(page, "the gamepad's player is out", (s) => !s.members.some((m) => m.seat === 2) && s.fighters.length === 2);
 }

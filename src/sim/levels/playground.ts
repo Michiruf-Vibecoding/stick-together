@@ -21,8 +21,9 @@ export class Playground extends Simulated {
         Kit.rope(-1.5, 8, 11);
         Kit.crate(6, 0.6, 0.9);
         Kit.crate(6.2, 1.6, 0.7);
-        Kit.items(-9.5, 5.6, ItemKind.Any, 8);
-        Kit.items(2, 0.6, ItemKind.Bat, 10);
+        Kit.items(-9.5, 5.6, ItemKind.Any, 6);
+        Kit.items(2, 0.6, ItemKind.Shotgun, 6);
+        Kit.items(7.8, 0.6, ItemKind.Any, 6);
         Kit.start(-4, 1.2, -1);
         Kit.start(4, 1.2, -1);
         Kit.start(-2, 1.2, -1);

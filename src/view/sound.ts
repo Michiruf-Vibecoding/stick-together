@@ -21,7 +21,12 @@ export class Sound {
             jump: () => this.tone("jump", 240, 430, 0.1, "sine", 0.16),
             land: () => this.hiss("land", 0.08, 300, 0.3),
             bounce: () => this.tone("bounce", 180, 620, 0.2, "sine", 0.3),
-            shot: () => { this.tone("shot", 900, 120, 0.12, "sawtooth", 0.18); this.hiss("shotn", 0.06, 3000, 0.25); },
+            shot: (_x, _y, _angle, kick) => {
+                const deep = Math.min(1, kick / 12);
+                this.tone("shot", 700 - deep * 450, 90 - deep * 45, 0.1 + deep * 0.16, "sawtooth", 0.14 + deep * 0.2);
+                this.hiss("shotn", 0.06 + deep * 0.2, 2600 - deep * 1900, 0.25 + deep * 0.5);
+            },
+            clang: () => { this.tone("clang", 1500, 1100, 0.22, "triangle", 0.28); this.tone("clang2", 2300, 2100, 0.12, "square", 0.06); },
             spark: () => this.hiss("spark", 0.04, 4000, 0.15),
             fuse: () => this.hiss("fuse", 0.5, 5000, 0.12),
             blast: () => { this.hiss("blast", 0.7, 260, 1); this.tone("boom", 110, 28, 0.6, "sine", 0.9); },

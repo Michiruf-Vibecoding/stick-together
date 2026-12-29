@@ -34,7 +34,12 @@ export class EffectsView {
             jump: (x, y) => this.burst(x, y, 6, "#e8edf2", 2, 0.09, 0.32),
             land: (x, y) => this.burst(x, y, 10, "#e8edf2", 3.4, 0.1, 0.4),
             bounce: (x, y) => { this.burst(x, y, 9, "#ff8fc0", 4, 0.1, 0.4); this.ring(x, y, 0.8, "#ff8fc0", 0.25); },
-            shot: (x, y) => { this.burst(x, y, 7, "#ffd86b", 5, 0.09, 0.16); stage.shake(0.06); },
+            shot: (x, y, angle, kick) => {
+                this.burst(x, y, 4 + kick, "#ffd86b", 4 + kick * 0.4, 0.09, 0.16);
+                this.burst(x + Math.cos(angle) * 0.2, y + Math.sin(angle) * 0.2, 1, "#ffffff", 0.5, 0.25 + kick * 0.03, 0.07);
+                stage.shake(kick * 0.022);
+            },
+            clang: (x, y) => { this.burst(x, y, 12, "#bfe6ff", 8, 0.08, 0.25); this.ring(x, y, 1.3, "#ffffff", 0.2); stage.shake(0.15); },
             spark: (x, y) => this.burst(x, y, 8, "#ffe9a3", 5, 0.06, 0.24),
             fuse: (x, y) => this.burst(x, y, 10, "#ff9b3d", 3, 0.07, 0.4),
             blast: (x, y, radius) => {

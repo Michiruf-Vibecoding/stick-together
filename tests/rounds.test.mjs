@@ -128,3 +128,31 @@ export async function everybodyWhoComesAtOnceGetsAPlaceOfTheirOwn(start) {
     check(new Set(members.filter((m) => !m.dummy).map((m) => m.seat)).size === 4, "each seat is taken once");
     check(members.filter((m) => m.team === 0).length === 4, "the teams are even");
 }
+
+/** Every arena: bots start on solid ground, fight, and the next one is another. */
+export async function theArenasFollowEachOther(start) {
+    const page = await withDummies(start, 3);
+    await command(page, "choose", -3, 20);
+    await command(page, "begin");
+    let last = 0;
+    for (let round = 1; round <= 5; round++) {
+        await until(page, `round ${round} counts down`, (s, n) => s.round.phase === 1 && s.round.number === n && s.fighters.length === 4, round);
+        const { round: now } = await state(page);
+        check(now.level !== last && now.goal === 1, `another arena comes (${now.level} after ${last})`);
+        last = now.level;
+        await command(page, "hurry", 1);
+        await until(page, "a weapon falls from the sky", (s) => s.items.length > 0);
+        await command(page, "skip");
+    }
+}
+
+export async function everybodyStartsOnTheirFeetInEveryArena(start) {
+    const page = await withDummies(start, 7);
+    for (let level = 5; level <= 10; level++) {
+        await play(page, level);
+        await until(page, `all eight are in arena ${level}`, (s) => s.fighters.length === 8);
+        await wait(page, 900);
+        const { fighters } = await state(page);
+        check(fighters.length === 8 && fighters.every((f) => !f.out && f.y > -3), `nobody falls at the start of arena ${level}: ${JSON.stringify(fighters.map((f) => [f.x, f.y]))}`);
+    }
+}

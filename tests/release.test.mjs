@@ -26,10 +26,11 @@ export async function runsFromAFolderWithoutHeaders(start) {
         page.on("console", (m) => { if (m.type() === "error") page.errors.push(m.text()); });
         page.on("pageerror", (e) => page.errors.push(String(e)));
         await page.goto(`http://127.0.0.1:${server.address().port}/stick-together/`);
-        await page.getByText("Player 1", { exact: true }).first().waitFor({ timeout: 60000 });
+        await page.getByRole("button", { name: "Play here" }).click({ timeout: 60000 });
+        await page.locator(".card b").getByText("Player 1", { exact: true }).waitFor({ timeout: 60000 });
         check(await page.evaluate(() => !crossOriginIsolated && !("director" in window)), "it isn't isolated, and has no test hooks");
-        await page.getByRole("button", { name: "+" }).click();
-        await page.getByText("Bot 2", { exact: true }).first().waitFor();
+        await page.getByRole("button", { name: "+ Bot" }).click();
+        await page.locator(".card b").getByText("Bot 2", { exact: true }).waitFor();
         await page.getByRole("button", { name: "Start" }).click();
         await page.locator(".big strong").filter({ hasText: /\w/ }).waitFor();
         await page.waitForTimeout(3500);

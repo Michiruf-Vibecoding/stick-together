@@ -51,12 +51,18 @@ export const PUNCH_COOLDOWN = 16;
 export const PUNCH_REACH = 1;
 export const PUNCH_DAMAGE = 27;
 export const PUNCH_PUSH = 8;
-export const PUNCH_STUN = 13;
+export const PUNCH_STUN = 6;
 /** Ticks both stand still when a hit lands. */
 export const FREEZE = 4;
+/** How long somebody can block at a stretch. It comes back while they don't. */
+export const BLOCK_TICKS = 50;
+/** Hits below this don't stop anybody in the air. */
+export const HEAVY = 25;
 
 // Carrying and throwing
 export const GRAB_REACH = 1.35;
+/** An item this near is picked up by itself. */
+export const PICK_REACH = 0.95;
 export const HAND_REACH = 0.62;
 export const CARRY_REACH = 0.95;
 export const THROW_SPEED = 18;
@@ -69,5 +75,7 @@ export const MAX_MEMBERS = 8;
 
 // Rounds, in ticks
 export const COUNTDOWN = 170;
-export const DECIDED = 210;
+/** Before a round of last one standing, which is short itself. */
+export const COUNTDOWN_SHORT = 75;
+export const DECIDED = 110;
 export const FINISHED = 540;

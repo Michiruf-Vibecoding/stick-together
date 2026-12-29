@@ -8,16 +8,18 @@ import { game } from "./game/game.js";
 import { Director } from "./sim/director.js";
 import { Stickman, type Fighter } from "./sim/fighter.js";
 import { Member } from "./sim/member.js";
-import { Round, Teaming } from "./sim/round.js";
+import { Lift, Slab, Tile } from "./sim/kit.js";
+import { GoalKind, Round, Teaming } from "./sim/round.js";
 import { SHOULDER_Y } from "./sim/tuning.js";
 import { Devices } from "./view/devices.js";
 import { EffectsView } from "./view/effects.js";
+import { Hints } from "./view/hints.js";
 import { Hud } from "./view/hud.js";
 import { Menu } from "./view/menu.js";
 import { Models } from "./view/models.js";
 import { Sound } from "./view/sound.js";
 import { Stage, themeOf } from "./view/stage.js";
-import { StickmanView } from "./view/stickman.js";
+import { StickmanView, type Solid } from "./view/stickman.js";
 import { limbColor, TEAMS, tintOf } from "./view/words.js";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#game")!;
@@ -41,7 +43,8 @@ const sound = new Sound();
 const effects = new EffectsView(stage);
 const devices = new Devices(canvas);
 const hud = new Hud(ui, stage, sound);
-const menu = new Menu(ui, sim, devices, sound);
+const hints = new Hints(ui, stage);
+const menu = new Menu(ui, sim, devices, sound, params.has("join"));
 
 const director = (): Director | undefined => sim.entities(Director)[0];
 devices.onJoin = (seat) => director()?.addSeat(seat);
@@ -96,6 +99,8 @@ stage.renderer.setAnimationLoop((now) => {
     const places = new Map<number, THREE.Vector3>();
     const standing = new Set<number>();
     const alive = new Set<Fighter>();
+    const solids: Solid[] = [Slab, Lift, Tile].flatMap((kind) => sim.entities(kind).map((e) => (
+        { x: e.thing.at.x, y: e.thing.at.y, w: e.block.size.x, h: e.block.size.y, angle: e.thing.angle })));
     for (const man of sim.entities(Stickman)) {
         const torso = sim.modelOf(man);
         if (!torso) continue;
@@ -106,7 +111,7 @@ stage.renderer.setAnimationLoop((now) => {
             stickmen.set(fighter, view = new StickmanView(fighter));
             stage.scene.add(view.root);
         }
-        view.update(torso, man.thing.velocity, limbColor(fighter, Round.teaming), tintOf(fighter.tint), seconds);
+        view.update(torso, man.thing.velocity, limbColor(fighter, Round.teaming), tintOf(fighter.tint), seconds, solids);
         places.set(fighter.tint, torso.position.clone().setY(torso.position.y + 1.25));
         if (fighter.out) continue;
         standing.add(fighter.tint);
@@ -120,11 +125,12 @@ stage.renderer.setAnimationLoop((now) => {
 
     models.update(now / 1000);
     effects.update(seconds);
-    stage.follow(seen, seconds);
+    stage.follow(seen, Round.goal === GoalKind.Survive, seconds);
     if (!blind) stage.draw();
 
     const members = sim.entities(Member);
     hud.update(members, places, standing);
+    hints.update(level === 0 && !menu.covers);
     menu.update(members);
 });
 
