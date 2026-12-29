@@ -23,12 +23,10 @@ export class EffectsView {
             hit: (x, y, power) => {
                 this.burst(x, y, 5 + power, "#ffffff", 3 + power * 0.4, 0.09, 0.28);
                 this.ring(x, y, 0.5 + power * 0.06, "#ffffff", 0.18);
-                stage.shake(Math.min(0.4, power * 0.03));
             },
             knockout: (x, y, tint) => {
                 this.burst(x, y, 34, tintOf(tint), 9, 0.16, 0.9);
                 this.ring(x, y, 1.8, tintOf(tint), 0.4);
-                stage.shake(0.7);
             },
             swing: (x, y) => this.burst(x, y, 3, "#e8edf2", 1.5, 0.05, 0.18),
             grab: (x, y) => this.ring(x, y, 0.26, "#ffffff", 0.16),
@@ -38,16 +36,14 @@ export class EffectsView {
             shot: (x, y, angle, kick) => {
                 this.burst(x, y, 4 + kick, "#ffd86b", 4 + kick * 0.4, 0.09, 0.16);
                 this.burst(x + Math.cos(angle) * 0.2, y + Math.sin(angle) * 0.2, 1, "#ffffff", 0.5, 0.25 + kick * 0.03, 0.07);
-                stage.shake(kick * 0.022);
             },
-            clang: (x, y) => { this.burst(x, y, 12, "#bfe6ff", 8, 0.08, 0.25); this.ring(x, y, 1.3, "#ffffff", 0.2); stage.shake(0.15); },
+            clang: (x, y) => { this.burst(x, y, 12, "#bfe6ff", 8, 0.08, 0.25); this.ring(x, y, 1.3, "#ffffff", 0.2); },
             spark: (x, y) => this.burst(x, y, 8, "#ffe9a3", 5, 0.06, 0.24),
             fuse: (x, y) => this.burst(x, y, 10, "#ff9b3d", 3, 0.07, 0.4),
             blast: (x, y, radius) => {
                 this.burst(x, y, 60, "#ff9b3d", 14, 0.28, 0.6);
                 this.burst(x, y, 40, "#4a4f5c", 7, 0.36, 1.1, 0.1);
                 this.ring(x, y, radius, "#fff2a8", 0.35);
-                stage.shake(0.6);
             },
             appear: (x, y) => this.ring(x, y, 0.9, "#ffffff", 0.35),
             checkpoint: (x, y) => { this.burst(x, y + 0.8, 26, "#5fd38a", 6, 0.12, 0.8); this.ring(x, y, 1.6, "#5fd38a", 0.5); },

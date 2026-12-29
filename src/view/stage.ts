@@ -23,7 +23,6 @@ export class Stage {
     /** Hills behind the level, in two rows. Pale, so that nobody takes them for ground. */
     private readonly rows = [0.3, 0.6].map((mix) => ({ mix, root: new THREE.Group(), material: new THREE.MeshBasicMaterial() }));
     private readonly look = { x: 0, y: 2, high: 14 };
-    private shaking = 0;
 
     constructor(readonly canvas: HTMLCanvasElement) {
         this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -58,10 +57,6 @@ export class Stage {
         for (const { mix, material } of this.rows) material.color.set(theme.low).lerp(new THREE.Color(theme.far), mix);
     }
 
-    shake(power: number): void {
-        this.shaking = Math.min(0.8, this.shaking + power);
-    }
-
     /** Moves the camera so that all of `points` are in view. An arena stands still on the screen as a whole. */
     follow(points: readonly THREE.Vector3[], arena: boolean, seconds: number): void {
         const width = this.canvas.clientWidth, height = this.canvas.clientHeight;
@@ -89,9 +84,7 @@ export class Stage {
         this.camera.right = half * aspect;
         this.camera.left = -half * aspect;
         this.camera.updateProjectionMatrix();
-        this.shaking *= Math.exp(-seconds * 7);
-        const jolt = () => (Math.random() - 0.5) * this.shaking;
-        this.camera.position.set(this.look.x + jolt(), this.look.y + jolt(), 50);
+        this.camera.position.set(this.look.x, this.look.y, 50);
         this.camera.updateMatrixWorld();
         // The rows behind come along a little, as if they were far away
         for (const { mix, root } of this.rows) root.position.x = this.look.x * (1 - mix * 0.4);
