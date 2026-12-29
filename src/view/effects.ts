@@ -1,16 +1,17 @@
 // Sparks, dust and smoke for what the match tells through fx.ts.
 import * as THREE from "three";
+import { LAYER } from "./flat.js";
 import { onEffect } from "./fx.js";
 import type { Stage } from "./stage.js";
 import { tintOf } from "./words.js";
 
 const MOST = 500;
-type Speck = { x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; full: number; size: number; heavy: number };
+type Speck = { x: number; y: number; vx: number; vy: number; life: number; full: number; size: number; heavy: number };
 type Ring = { mesh: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>; life: number; full: number; size: number };
 
 export class EffectsView {
     private readonly specks: Speck[] = [];
-    private readonly mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), MOST);
+    private readonly mesh = new THREE.InstancedMesh(new THREE.CircleGeometry(0.6, 12), new THREE.MeshBasicMaterial(), MOST);
     private readonly colors: THREE.Color[] = [];
     private readonly rings: Ring[] = [];
 
@@ -57,7 +58,7 @@ export class EffectsView {
         for (let i = 0; i < count && this.specks.length < MOST; i++) {
             const way = Math.random() * Math.PI * 2, fast = speed * (0.3 + Math.random() * 0.7), full = life * (0.6 + Math.random() * 0.6);
             this.specks.push({
-                x, y, z: 0.4, vx: Math.cos(way) * fast, vy: Math.sin(way) * fast + speed * 0.25, vz: (Math.random() - 0.3) * fast * 0.5,
+                x, y, vx: Math.cos(way) * fast, vy: Math.sin(way) * fast + speed * 0.25,
                 life: full, full, size: size * (0.6 + Math.random() * 0.8), heavy,
             });
             this.colors.push(new THREE.Color(color));
@@ -66,7 +67,7 @@ export class EffectsView {
 
     private ring(x: number, y: number, size: number, color: string, life: number): void {
         const mesh = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 36), new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false }));
-        mesh.position.set(x, y, 0.6);
+        mesh.position.set(x, y, LAYER.effect + 0.1);
         this.stage.scene.add(mesh);
         this.rings.push({ mesh, life, full: life, size });
     }
@@ -85,12 +86,11 @@ export class EffectsView {
             s.vy -= 16 * s.heavy * seconds;
             s.x += s.vx * seconds;
             s.y += s.vy * seconds;
-            s.z += s.vz * seconds;
         }
         const at = new THREE.Matrix4();
         for (const [i, s] of this.specks.entries()) {
             const size = s.size * Math.sqrt(s.life / s.full);
-            at.makeScale(size, size, size).setPosition(s.x, s.y, s.z);
+            at.makeScale(size, size, 1).setPosition(s.x, s.y, LAYER.effect);
             this.mesh.setMatrixAt(i, at);
             this.mesh.setColorAt(i, this.colors[i]!);
         }

@@ -143,6 +143,8 @@ export async function picksUpAndUsesEveryWeapon(start) {
     const page = await withBot(start);
     for (const [kind, name] of [[1, "bat"], [2, "pistol"], [4, "shotgun"], [5, "rocket launcher"], [6, "minigun"], [7, "crate gun"]]) {
         await hold(page, {});
+        // What it threw may have bounced back
+        await command(page, "tidy");
         await teleport(page, 0, -11.5, 1.2);
         await until(page, "its hands are empty", (s) => s.fighters.some((f) => f.tint === 0 && f.carries === 0));
         await command(page, "give", kind, -11.2, 0.8);

@@ -94,6 +94,7 @@ A round can also have a time limit, and can bring players back after they fall, 
 
 ## Look and feel
 
+- **Flat 2D**: no light, no shadows, no perspective.
 - Simple and readable: thick, brightly coloured stick figures against calm, flat scenery. You always know which one is
   you.
 - One screen for everybody. An arena fits on it and stands still; in larger levels the camera follows the players.

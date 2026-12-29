@@ -3,11 +3,11 @@
 import * as THREE from "three";
 import { Cling, type Fighter } from "../sim/fighter.js";
 import { ARM_LENGTH, BLOCK_TICKS, CARRY_REACH, HAND_REACH, HEAD_RADIUS, HEAD_Y, PUNCH_TICKS, RIDE_HEIGHT, SHOULDER_Y } from "../sim/tuning.js";
+import { LAYER } from "./flat.js";
 
 const THICK = 0.085;
-const rod = new THREE.CylinderGeometry(1, 1, 1, 10);
-const ball = new THREE.SphereGeometry(1, 16, 12);
-const up = new THREE.Vector3(0, 1, 0);
+const rod = new THREE.PlaneGeometry(2, 1);
+const ball = new THREE.CircleGeometry(1, 32);
 const dark = new THREE.MeshBasicMaterial({ color: "#1c2230" });
 const barBack = new THREE.MeshBasicMaterial({ color: "#1c2230", transparent: true, opacity: 0.55 });
 const yellow = new THREE.MeshBasicMaterial({ color: "#ffd84a", side: THREE.DoubleSide });
@@ -77,7 +77,6 @@ class Limb {
         this.end = new THREE.Mesh(ball, material);
         this.end.scale.setScalar(endSize);
         for (const mesh of [...this.pieces, this.joint, this.end]) {
-            mesh.castShadow = true;
             parent.add(mesh);
         }
     }
@@ -99,18 +98,20 @@ class Limb {
 
 function stretch(mesh: THREE.Mesh, a: THREE.Vector3, b: THREE.Vector3): void {
     const way = b.clone().sub(a);
-    const long = Math.max(0.001, way.length());
+    const long = Math.max(0.001, Math.hypot(way.x, way.y));
     mesh.position.copy(a).add(b).multiplyScalar(0.5);
-    mesh.scale.set(THICK, long, THICK);
-    mesh.quaternion.setFromUnitVectors(up, way.divideScalar(long));
+    mesh.scale.set(THICK, long, 1);
+    mesh.rotation.z = Math.atan2(way.y, way.x) - Math.PI / 2;
 }
 
 export class StickmanView {
     readonly root = new THREE.Group();
-    private readonly material = new THREE.MeshLambertMaterial();
-    private readonly headMaterial = new THREE.MeshLambertMaterial();
+    private readonly material = new THREE.MeshBasicMaterial();
+    private readonly headMaterial = new THREE.MeshBasicMaterial();
     private readonly trunk: THREE.Mesh;
     private readonly head: THREE.Mesh;
+    /** Rounds off the hip and the shoulder. */
+    private readonly joints: THREE.Mesh[];
     private readonly eyes: THREE.Mesh[] = [];
     private readonly crosses: THREE.Mesh[] = [];
     private readonly arms: Limb[];
@@ -128,14 +129,17 @@ export class StickmanView {
     private placed = false;
 
     constructor(private readonly fighter: Fighter) {
+        // One in front of the other, so that two who overlap don't mix
+        this.root.position.z = LAYER.fighter + fighter.tint * 0.45;
         this.trunk = new THREE.Mesh(rod, this.material);
         this.head = new THREE.Mesh(ball, this.headMaterial);
         this.head.scale.setScalar(HEAD_RADIUS + 0.03);
-        this.trunk.castShadow = this.head.castShadow = true;
-        this.root.add(this.trunk, this.head, ...this.stars);
+        this.joints = [0, 1].map(() => new THREE.Mesh(ball, this.material));
+        for (const joint of this.joints) joint.scale.setScalar(THICK);
+        this.root.add(this.trunk, this.head, ...this.joints, ...this.stars);
         for (const side of [-1, 1]) {
             const eye = new THREE.Mesh(ball, dark);
-            eye.scale.set(0.033, 0.055, 0.02);
+            eye.scale.set(0.035, 0.06, 1);
             this.eyes.push(eye);
             for (const turn of [-1, 1]) {
                 const cross = new THREE.Mesh(plane, dark);
@@ -165,8 +169,6 @@ export class StickmanView {
             this.material.color.set("#ffffff");
             this.headMaterial.color.set("#ffffff");
         }
-        this.material.emissive.set(f.flash > 0 ? "#ffffff" : "#000000");
-        this.headMaterial.emissive.copy(this.material.emissive);
         if (f.out) {
             this.material.color.lerp(new THREE.Color("#7b8290"), 0.55);
             this.headMaterial.color.lerp(new THREE.Color("#7b8290"), 0.55);
@@ -180,18 +182,20 @@ export class StickmanView {
             for (const hand of this.hands) hand.at.copy(neck);
             for (const foot of this.feet) foot.at.copy(from(0, -0.9));
         }
-        stretch(this.trunk, hip, neck);
         // The head nods, never far from where the match has it
         this.skull.move(top, speed, f.limp ? 16 : 26, 0.3, seconds);
         const nod = this.skull.at.clone().sub(top).setZ(0).clampLength(0, 0.13);
         this.skull.at.copy(top).add(nod);
-        this.head.position.copy(this.skull.at);
+        this.head.position.copy(this.skull.at).setZ(0.02);
+        stretch(this.trunk, hip, this.skull.at);
+        this.joints[0]!.position.copy(hip);
+        this.joints[1]!.position.copy(from(0, SHOULDER_Y));
         for (const [i, eye] of this.eyes.entries()) {
-            eye.position.copy(from(f.facing * 0.07 + (i === 0 ? -0.055 : 0.055), HEAD_Y + 0.03, HEAD_RADIUS + 0.02)).add(nod);
+            eye.position.copy(from(f.facing * 0.07 + (i === 0 ? -0.055 : 0.055), HEAD_Y + 0.03, 0.04)).add(nod);
             eye.visible = !f.limp;
         }
         for (const cross of this.crosses) {
-            cross.position.copy(from(f.facing * 0.05 + (cross.userData.side as number) * 0.08, HEAD_Y + 0.02, HEAD_RADIUS + 0.04)).add(nod);
+            cross.position.copy(from(f.facing * 0.05 + (cross.userData.side as number) * 0.08, HEAD_Y + 0.02, 0.05)).add(nod);
             cross.visible = f.limp;
         }
 
@@ -237,7 +241,7 @@ export class StickmanView {
         if (f.guarding) {
             const size = 0.75 + 0.45 * f.stamina / BLOCK_TICKS;
             for (const mesh of [this.shield, this.glass]) {
-                mesh.position.set(at.x, at.y + 0.05, 0.5);
+                mesh.position.set(at.x, at.y + 0.05, 0.3);
                 mesh.scale.setScalar(size);
             }
         }
@@ -248,7 +252,7 @@ export class StickmanView {
         this.stars.forEach((star, i) => {
             const turn = this.dizzy + i * Math.PI * 2 / 3;
             star.visible = down;
-            star.position.set(at.x + Math.cos(turn) * 0.5, at.y + 0.95 + Math.sin(turn) * 0.13, 0.4 + Math.sin(turn) * 0.2);
+            star.position.set(at.x + Math.cos(turn) * 0.5, at.y + 0.95 + Math.sin(turn) * 0.13, 0.35);
             star.rotation.z = turn;
         });
 

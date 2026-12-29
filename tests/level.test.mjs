@@ -10,20 +10,20 @@ async function alone(start, level) {
 
 export async function iceIsSlippery(start) {
     const page = await alone(start, 4);
-    /** Runs, lets go, and says how far it slides on. */
+    /** Runs, lets go, and says how much of its speed is left a moment later. */
     const slide = async (x, y, time) => {
         await teleport(page, 0, x, y);
         await until(page, "it stands", (s) => s.fighters[0].grounded);
         await hold(page, { x: 1 });
         await wait(page, time);
         await hold(page, {});
-        const from = await me(page);
-        await wait(page, 500);
-        return { speed: from.vx, far: (await me(page)).x - from.x };
+        const { vx } = await me(page);
+        await wait(page, 300);
+        return (await me(page)).vx / vx;
     };
-    const ground = await slide(-6.4, 1.2, 100), ice = await slide(-2, 3.2, 600);
-    check(ground.speed > ice.speed && ground.far < 1, `it stops on the ground: ${JSON.stringify(ground)}`);
-    check(ice.far > 0.3 && ice.far / ice.speed > 3 * ground.far / ground.speed, `it slides on ice: ${JSON.stringify(ice)}`);
+    const ground = await slide(-6.4, 1.2, 60), ice = await slide(-2, 3.2, 600);
+    check(ground < 0.1, `it stops on the ground: ${ground}`);
+    check(ice > 0.25, `it slides on ice: ${ice}`);
 }
 
 export async function rubberBounces(start) {

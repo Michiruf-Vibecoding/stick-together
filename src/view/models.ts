@@ -4,102 +4,78 @@ import type { Simulation } from "@purrnet/three";
 import { BatItem, BombItem, GunItem, ItemKind, JunkBox, Shot } from "../sim/items.js";
 import { Area, Cargo, Crate, Lift, Link, Slab, Stuff, Tile, ZoneKind, type Zone } from "../sim/kit.js";
 import { Round } from "../sim/round.js";
+import { box, disc, LAYER, paint, shape, stack, taper } from "./flat.js";
 import { themeOf } from "./stage.js";
 import { TEAMS } from "./words.js";
 
-const DEPTH = 2.4;
-const flat = (color: THREE.ColorRepresentation) => new THREE.MeshLambertMaterial({ color });
 const materials = {
-    ice: new THREE.MeshPhongMaterial({ color: "#bfe6ff", shininess: 90, specular: "#ffffff" }),
-    rubber: flat("#ff6fae"), danger: flat("#e5383b"), ledge: flat("#c99a5f"), platform: flat("#e8b04a"), peg: flat("#39414f"),
-    wood: flat("#b9824c"), trim: flat("#8a5c30"), rope: flat("#c8a878"), metal: flat("#4c566a"), black: flat("#23262e"),
-    bat: flat("#d9a35c"), glow: new THREE.MeshBasicMaterial({ color: "#fff2a8" }), hot: new THREE.MeshBasicMaterial({ color: "#ff7a3d" }),
-    ball: flat("#fafafa"), blade: flat("#c9d1dc"), olive: flat("#5f7a45"), violet: flat("#7a4de0"), red: flat("#d8433f"), stripe: flat("#ff5d3d"),
+    ice: paint("#bfe6ff"), shine: paint("#ffffff"), rubber: paint("#ff6fae"), rubberTop: paint("#ff9cc8"), danger: paint("#e5383b"),
+    ledge: paint("#c99a5f"), platform: paint("#e8b04a"), peg: paint("#39414f"), wood: paint("#c48d57"), trim: paint("#8a5c30"),
+    rope: paint("#b8935c"), metal: paint("#4c566a"), black: paint("#23262e"), bat: paint("#d9a35c"), glow: paint("#fff2a8"),
+    hot: paint("#ff7a3d"), ball: paint("#fafafa"), blade: paint("#dbe1e9"), olive: paint("#5f7a45"), violet: paint("#7a4de0"),
+    red: paint("#d8433f"), stripe: paint("#ff5d3d"),
 };
-const grounds = new Map<string, THREE.Material>();
+const colored = new Map<string, THREE.Material>();
 
-function box(w: number, h: number, d: number, material: THREE.Material, x = 0, y = 0, z = 0): THREE.Mesh {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
-    mesh.position.set(x, y, z);
-    mesh.castShadow = mesh.receiveShadow = true;
-    return mesh;
+function themed(part: "ground" | "edge"): THREE.Material {
+    const color = themeOf(Round.level)[part];
+    if (!colored.has(color)) colored.set(color, paint(color));
+    return colored.get(color)!;
 }
 
-function tube(r: number, r2: number, long: number, material: THREE.Material, x = 0): THREE.Mesh {
-    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r, r2, long, 14), material);
-    mesh.rotation.z = -Math.PI / 2;
-    mesh.position.x = x;
-    mesh.castShadow = true;
-    return mesh;
-}
-
-const group = (...parts: THREE.Object3D[]) => new THREE.Group().add(...parts);
-
-function ground(): THREE.Material {
-    const color = themeOf(Round.level).ground;
-    if (!grounds.has(color)) grounds.set(color, flat(color));
-    return grounds.get(color)!;
+/** A block with a stripe of another color along its top. */
+function topped(w: number, h: number, body: THREE.Material, top: THREE.Material): THREE.Object3D {
+    const thick = Math.min(0.16, h / 2);
+    return stack(LAYER.block, box(w, h, body), box(w, thick, top, 0, (h - thick) / 2));
 }
 
 function block(stuff: Stuff, w: number, h: number): THREE.Object3D {
     switch (stuff) {
-        case Stuff.Ice: return box(w, h, DEPTH, materials.ice);
-        case Stuff.Rubber: return box(w, h, DEPTH, materials.rubber);
-        case Stuff.Ledge: return box(w, h, DEPTH * 0.8, materials.ledge);
-        case Stuff.Platform: return group(box(w, h, DEPTH * 0.8, materials.platform), box(0.2, 0.2, DEPTH, materials.metal));
-        case Stuff.Peg: return tubeAcross(w);
-        case Stuff.Tile: return box(w - 0.06, h, DEPTH, materials.trim);
+        case Stuff.Ice: return topped(w, h, materials.ice, materials.shine);
+        case Stuff.Rubber: return topped(w, h, materials.rubber, materials.rubberTop);
+        case Stuff.Ledge: return stack(LAYER.block, box(w, h, materials.ledge));
+        case Stuff.Platform: return stack(LAYER.block, box(w, h, materials.platform), disc(Math.min(w, h) * 0.3, materials.metal));
+        case Stuff.Peg: return stack(LAYER.block, disc(w / 2, materials.peg));
+        case Stuff.Tile: return stack(LAYER.block, box(w - 0.06, h, materials.trim));
         case Stuff.Saw: {
-            const disc = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.42, w * 0.42, 0.14, 28), materials.blade);
-            disc.rotation.x = Math.PI / 2;
-            disc.castShadow = true;
-            const made = group(disc);
-            for (let i = 0; i < 12; i++) {
-                const tooth = new THREE.Mesh(new THREE.ConeGeometry(w * 0.1, w * 0.2, 3), materials.danger);
-                const way = i / 12 * Math.PI * 2;
-                tooth.position.set(Math.cos(way) * w * 0.46, Math.sin(way) * w * 0.46, 0);
-                tooth.rotation.z = way - Math.PI / 2 - 0.5;
-                made.add(tooth);
+            const points: [number, number][] = [];
+            for (let i = 0; i < 14; i++) {
+                // Each tooth rises slowly and falls straight
+                const way = i / 14 * Math.PI * 2;
+                points.push([Math.cos(way) * w * 0.4, Math.sin(way) * w * 0.4], [Math.cos(way) * w * 0.53, Math.sin(way) * w * 0.53]);
             }
-            return made;
+            return stack(LAYER.block, new THREE.Mesh(shape(points), materials.danger), disc(w * 0.37, materials.blade), disc(w * 0.08, materials.metal));
         }
         case Stuff.Danger: {
-            const made = group(box(w, h * 0.6, DEPTH, materials.danger, 0, -h * 0.2));
-            const count = Math.max(1, Math.floor(w / 0.45));
-            const spike = new THREE.ConeGeometry(0.2, h * 0.5 + 0.15, 4);
-            for (let i = 0; i < count; i++) {
-                for (const z of [-0.6, 0, 0.6]) {
-                    const mesh = new THREE.Mesh(spike, materials.danger);
-                    mesh.position.set((i + 0.5) / count * w - w / 2, h * 0.3, z);
-                    made.add(mesh);
-                }
-            }
-            return made;
+            const count = Math.max(1, Math.round(w / 0.45)), step = w / count;
+            const points: [number, number][] = [[-w / 2, -h / 2], [w / 2, -h / 2]];
+            for (let i = count; i > 0; i--) points.push([i * step - w / 2, 0], [(i - 0.5) * step - w / 2, h / 2 + 0.05]);
+            points.push([-w / 2, 0]);
+            return stack(LAYER.block, new THREE.Mesh(shape(points), materials.danger));
         }
-        default: {
-            const top = box(w, Math.min(0.18, h), DEPTH + 0.1, ground(), 0, h / 2 - Math.min(0.09, h / 2));
-            const body = box(w, h, DEPTH, ground());
-            return group(body, top);
-        }
+        default: return topped(w, h, themed("ground"), themed("edge"));
     }
 }
 
 /** Each gun has its own outline, so you know from afar what somebody holds. */
 function gun(kind: ItemKind): THREE.Object3D {
-    const grip = box(0.12, 0.26, 0.12, materials.black, -0.24, -0.1);
+    const grip = box(0.13, 0.28, materials.black, -0.24, -0.1);
+    const m = materials;
     switch (kind) {
-        case ItemKind.Shotgun: return group(grip, box(0.36, 0.15, 0.13, materials.trim, -0.2, 0.05), tube(0.055, 0.055, 0.8, materials.metal, 0.3), box(0.26, 0.13, 0.15, materials.wood, 0.25, -0.05));
-        case ItemKind.Rocket: return group(grip, tube(0.14, 0.14, 1.05, materials.olive, 0.05), tube(0.2, 0.14, 0.2, materials.olive, -0.5), tube(0.02, 0.13, 0.28, materials.red, 0.66));
-        case ItemKind.Minigun: return group(grip, box(0.4, 0.32, 0.28, materials.black, -0.1, 0.02), tube(0.12, 0.12, 0.7, materials.metal, 0.4), tube(0.15, 0.15, 0.08, materials.hot, 0.62));
-        case ItemKind.CrateGun: return group(grip, box(0.42, 0.36, 0.34, materials.wood, 0.1, 0.06), box(0.1, 0.46, 0.44, materials.trim, 0.32, 0.06));
-        default: return group(grip, box(0.6, 0.17, 0.16, materials.metal, 0.03, 0.06), box(0.1, 0.1, 0.18, materials.hot, 0.32, 0.06));
+        case ItemKind.Shotgun: return stack(LAYER.item, grip, box(0.8, 0.12, m.metal, 0.3, 0.03), box(0.4, 0.17, m.trim, -0.22, 0.03), box(0.28, 0.13, m.wood, 0.27, -0.05));
+        case ItemKind.Rocket: return stack(LAYER.item, grip, box(1.05, 0.28, m.olive, 0.05), taper(0.28, 0.42, 0.2, m.olive, -0.5), taper(0.03, 0.26, 0.28, m.red, 0.7));
+        case ItemKind.Minigun: return stack(LAYER.item, grip, box(0.7, 0.24, m.metal, 0.4), box(0.7, 0.05, m.black, 0.4), box(0.42, 0.34, m.black, -0.08, 0.02), box(0.08, 0.32, m.hot, 0.64));
+        case ItemKind.CrateGun: return stack(LAYER.item, grip, box(0.46, 0.36, m.wood, 0.1, 0.06), box(0.1, 0.48, m.trim, 0.34, 0.06));
+        default: return stack(LAYER.item, grip, box(0.62, 0.18, m.metal, 0.03, 0.06), box(0.1, 0.1, m.hot, 0.32, 0.06));
     }
 }
 
-function tubeAcross(w: number): THREE.Mesh {
-    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(w / 2, w / 2, 0.8, 16), materials.peg);
-    mesh.rotation.x = Math.PI / 2;
-    return mesh;
+function crate(s: number): THREE.Object3D {
+    const t = s * 0.13, off = (s - t) / 2;
+    const brace = box(s * 1.2, t, materials.trim);
+    brace.rotation.z = Math.PI / 4;
+    return stack(LAYER.prop, box(s, s, materials.wood), brace, box(s, t, materials.trim, 0, off), box(s, t, materials.trim, 0, -off),
+        box(t, s, materials.trim, off), box(t, s, materials.trim, -off));
 }
 
 /** A marked area, with a color that says whose it is. */
@@ -112,29 +88,26 @@ class ZoneView {
         this.fill = new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.25, depthWrite: false });
         const { x: w, y: h } = zone.size;
         if (zone.kind === ZoneKind.Checkpoint) {
-            const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.2), materials.metal);
-            pole.position.set(0, 1.1 - h / 2, -0.7);
-            this.flag = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.5, 0.05), new THREE.MeshLambertMaterial({ color: "#9aa4b5" }));
-            this.flag.position.set(0.42, 1.9 - h / 2, -0.7);
-            this.root.add(pole, this.flag);
+            this.flag = new THREE.Mesh(shape([[0, -0.25], [0.8, 0], [0, 0.25]]), paint("#9aa4b5"));
+            this.flag.position.set(0.04, 1.9 - h / 2, 0);
+            this.root.add(stack(LAYER.zone, box(0.1, 2.2, materials.metal, 0, 1.1 - h / 2), this.flag));
             return;
         }
-        const area = new THREE.Mesh(new THREE.BoxGeometry(w, h, DEPTH * 0.7), this.fill);
+        const area = box(w, h, this.fill);
         const edge = new THREE.LineSegments(new THREE.EdgesGeometry(area.geometry), new THREE.LineBasicMaterial({ color: "#ffffff" }));
-        this.root.add(area, edge);
+        this.root.add(stack(LAYER.zone, area, edge));
         if (zone.kind === ZoneKind.Exit) {
-            const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.4, 0.6, 4), materials.glow);
-            arrow.rotation.z = Math.PI;
+            const arrow = new THREE.Mesh(shape([[-0.4, 0.3], [0, -0.3], [0.4, 0.3]]), materials.glow);
             arrow.position.y = h / 2 + 0.7;
-            this.root.add(arrow);
+            this.root.add(stack(LAYER.zone, arrow));
         }
     }
 
     update(time: number): void {
         const { zone } = this;
         if (this.flag) {
-            (this.flag.material as THREE.MeshLambertMaterial).color.set(zone.taken >= 0 ? "#5fd38a" : "#9aa4b5");
-            this.flag.rotation.y = Math.sin(time * 4) * 0.25;
+            (this.flag.material as THREE.MeshBasicMaterial).color.set(zone.taken >= 0 ? "#5fd38a" : "#9aa4b5");
+            this.flag.scale.x = 0.9 + Math.sin(time * 4) * 0.1;
             return;
         }
         const own = zone.kind === ZoneKind.DropOff && zone.side >= 0 ? TEAMS[zone.side]! : zone.kind === ZoneKind.Exit ? "#8dffb0" : "#ffffff";
@@ -150,35 +123,23 @@ export class Models {
         sim.models(Slab, (e) => block(e.block.stuff, e.block.size.x, e.block.size.y));
         sim.models(Lift, (e) => block(e.block.stuff, e.block.size.x, e.block.size.y));
         sim.models(Tile, (e) => block(e.block.stuff, e.block.size.x, e.block.size.y));
-        const crate = (s: number) => group(box(s * 0.94, s * 0.94, s * 0.94, materials.wood),
-            ...[-1, 1].flatMap((i) => [box(s, s * 0.14, s, materials.trim, 0, i * s * 0.43), box(s * 0.14, s, s, materials.trim, i * s * 0.43)]));
         sim.models(Crate, (e) => crate(e.prop.size.x));
         sim.models(JunkBox, (e) => crate(e.junk.size));
-        sim.models(Cargo, () => {
-            const shell = new THREE.Mesh(new THREE.SphereGeometry(0.42, 24, 16), materials.ball);
-            shell.castShadow = true;
-            const stripe = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.06, 8, 28), materials.stripe);
-            stripe.rotation.y = Math.PI / 2;
-            return group(shell, stripe);
-        });
-        sim.models(Link, () => {
-            const mesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.36, 3, 8), materials.rope);
-            mesh.castShadow = true;
-            return mesh;
-        });
-        sim.models(BatItem, () => group(tube(0.1, 0.05, 0.62, materials.bat, 0.24), tube(0.045, 0.055, 0.34, materials.black, -0.24)));
+        sim.models(Cargo, () => stack(LAYER.prop, disc(0.42, materials.stripe), disc(0.35, materials.ball), box(0.8, 0.09, materials.stripe), box(0.09, 0.8, materials.stripe)));
+        sim.models(Link, () => stack(LAYER.rope, box(0.11, 0.46, materials.rope)));
+        sim.models(BatItem, () => stack(LAYER.item, taper(0.2, 0.1, 0.62, materials.bat, 0.2), disc(0.1, materials.bat, 0.51), box(0.34, 0.1, materials.black, -0.26)));
         sim.models(GunItem, (e) => gun(e.gun.kind));
         sim.models(BombItem, (e) => {
-            const shell = new THREE.Mesh(new THREE.SphereGeometry(0.25, 18, 14), (e.bomb.pulls ? materials.violet : materials.black).clone());
-            shell.castShadow = true;
+            const shell = disc(0.25, (e.bomb.pulls ? materials.violet : materials.black).clone());
             shell.name = "shell";
-            return group(shell, box(0.07, 0.16, 0.07, materials.rope, 0, 0.28));
+            return stack(LAYER.item, box(0.07, 0.2, materials.rope, 0, 0.29), shell, disc(0.05, materials.shine, -0.09, 0.09));
         });
         sim.models(Shot, (e) => {
-            const rocket = e.blast > 0;
-            const mesh = new THREE.Mesh(new THREE.CapsuleGeometry(rocket ? 0.13 : 0.06, 0.5, 3, 8), rocket ? materials.red : materials.glow);
-            mesh.rotation.z = Math.atan2(e.velocity.y, e.velocity.x) - Math.PI / 2;
-            return group(mesh);
+            const made = e.blast > 0
+                ? stack(LAYER.shot, box(0.5, 0.2, materials.red), taper(0.02, 0.2, 0.2, materials.red, 0.35), taper(0.18, 0.02, 0.4, materials.hot, -0.42))
+                : stack(LAYER.shot, box(0.6, 0.11, materials.glow));
+            made.rotation.z = Math.atan2(e.velocity.y, e.velocity.x);
+            return new THREE.Group().add(made);
         });
         sim.models(Area, (e) => {
             const view = new ZoneView(e.zone, colorOf);
@@ -202,7 +163,7 @@ export class Models {
                 shell.scale.setScalar(1 + Math.max(0, 95 - bomb.bomb.fuse) / 95 * 1.6 + (on ? 0.12 : 0));
                 continue;
             }
-            (shell.material as THREE.MeshLambertMaterial).color.set(on ? "#ff4d3d" : "#23262e");
+            (shell.material as THREE.MeshBasicMaterial).color.set(on ? "#ff4d3d" : "#23262e");
             shell.scale.setScalar(1 + (130 - bomb.bomb.fuse) / 130 * 0.25);
         }
     }

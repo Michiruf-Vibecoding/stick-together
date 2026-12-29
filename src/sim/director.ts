@@ -3,7 +3,7 @@ import {
     command, dev, Events, noPlayer, on, Physics2D, simulate, Simulated, Vec2, View, type i32, type PlayerID, type Sender,
 } from "@purrnet/cheetah";
 import { fx } from "../view/fx.js";
-import { Fighter, Struck } from "./fighter.js";
+import { Fighter, Item, Struck } from "./fighter.js";
 import { Goals } from "./goals.js";
 import { Items, Shot } from "./items.js";
 import { Kit, Prop, SpawnPoint, Zone, ZoneKind } from "./kit.js";
@@ -339,6 +339,14 @@ export class Director extends Simulated {
                 if (fighter.tint === tint) fighter.remove();
             }
             member.fighter = Fighter.make(member.owner, member.seat, member.side, member.tint, member.dummy, new Vec2(x, y));
+        }
+    }
+
+    /** Takes every item away. */
+    @dev @command tidy(_sender?: Sender) {
+        for (const item of Item.findAll()) {
+            if (item.holder !== null) item.holder.letGo();
+            item.destroy();
         }
     }
 
