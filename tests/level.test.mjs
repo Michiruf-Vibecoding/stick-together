@@ -49,6 +49,6 @@ export async function ledgesLetThroughFromBelow(start) {
 export async function hazardsKnockOut(start) {
     const page = await alone(start, 2);
     await doom(page, 0, 7, -4.2);
-    await until(page, "it's back", (s) => s.fighters.some((f) => !f.out && f.health === 100));
+    await until(page, "it's back", (s) => s.fighters.some((f) => !f.out && f.poise === 100));
     check((await state(page)).round.phase === 2, "the round goes on");
 }

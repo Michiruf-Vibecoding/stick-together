@@ -40,19 +40,16 @@ export class SurviveGoal extends Goal {
         if (side !== NO_SIDE) Round.decide(side);
     }
 
-    /** The healthiest side. */
+    /** The side with the most still standing. */
     ahead(): i32 {
         let best: i32 = DRAW;
-        let most = 0;
+        let most: i32 = 0;
         for (const member of Member.findAll()) {
-            let health = 0;
-            for (const other of Member.findAll()) {
-                if (other.side === member.side && other.fighter !== null) health += other.fighter.health;
-            }
-            if (health > most) {
-                most = health;
+            const count = Member.standingOn(member.side);
+            if (count > most) {
+                most = count;
                 best = member.side;
-            } else if (health === most && best !== member.side) {
+            } else if (count === most && best !== member.side) {
                 best = DRAW;
             }
         }

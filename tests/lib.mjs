@@ -66,7 +66,7 @@ export async function play(page, level) {
     await until(page, "the round has begun", (s) => s.round.phase === 2);
 }
 
-/** Puts the fighter of this color at a place, new and healthy, and waits until it is there. */
+/** Puts the fighter of this color at a place, new and poisey, and waits until it is there. */
 export async function teleport(page, tint, x, y) {
     await command(page, "teleport", tint, x, y);
     await until(page, `fighter ${tint} is near ${x}, ${y}`, (s, a) => s.fighters.some((f) => f.tint === a.tint && Math.hypot(f.x - a.x, f.y - a.y) < 1.5), { tint, x, y });

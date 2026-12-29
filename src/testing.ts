@@ -51,7 +51,7 @@ export function expose(sim: Simulation, devices: Devices): void {
             })),
             fighters: sim.entities(Stickman).map(({ fighter: f, thing }) => ({
                 tint: f.tint, side: f.side, ...xy(thing.at), vx: thing.velocity.x, vy: thing.velocity.y, angle: thing.angle,
-                health: f.health, out: f.out, limp: f.limp, grounded: f.grounded, cling: f.cling, carries: f.carries, guarding: f.guarding, seat: f.seat, holders: thing.holders,
+                poise: f.poise, flung: f.flung, out: f.out, limp: f.limp, grounded: f.grounded, cling: f.cling, carries: f.carries, guarding: f.guarding, seat: f.seat, holders: thing.holders,
             })),
             items: sim.entities(Item).map((i) => ({ kind: i.constructor.name, ammo: i instanceof Gun ? i.ammo : -1, ...xy(i.place), held: i.holder !== null })),
             props: sim.entities(Prop).map((p) => ({ cargo: p.cargo, ...xy(p.thing?.at), side: p.thing?.lastSide ?? -1 })),

@@ -49,7 +49,7 @@ export class Bat extends Item {
             if (what instanceof Bat && what.holder === fighter) continue;
             this.struck.push(other);
             if (fighter.parried(other, way)) return;
-            Fighter.strike(other, way.scale(13).add(new Vec2(0, 5)), 40, 16, fighter.side, fighter.family, tip);
+            Fighter.strike(other, way.scale(8).add(new Vec2(0, 5)), 100, 16, fighter.side, fighter.family, tip);
         }
     }
 }
@@ -75,15 +75,15 @@ export class Gun extends Item {
         let kick = 3.5;
         this.cooldown = 13;
         if (this.kind === ItemKind.Shotgun) {
-            for (let i: i32 = -2; i <= 2; i++) this.fire(fighter, from, Thing.turn(way, i * 0.09), 36, 13, 4, 0);
+            for (let i: i32 = -2; i <= 2; i++) this.fire(fighter, from, Thing.turn(way, i * 0.09), 36, 24, 2.2, 0);
             kick = 12;
             this.cooldown = 34;
         } else if (this.kind === ItemKind.Rocket) {
-            this.fire(fighter, from, way, 21, 20, 8, 2.8);
+            this.fire(fighter, from, way, 21, 60, 6, 2.8);
             kick = 11;
             this.cooldown = 44;
         } else if (this.kind === ItemKind.Minigun) {
-            this.fire(fighter, from, Thing.turn(way, (Math.random() - 0.5) * 0.22), 34, 8, 2, 0);
+            this.fire(fighter, from, Thing.turn(way, (Math.random() - 0.5) * 0.22), 34, 12, 1.2, 0);
             kick = 1.9;
             this.cooldown = 4;
         } else if (this.kind === ItemKind.CrateGun) {
@@ -96,7 +96,7 @@ export class Gun extends Item {
             kick = 7;
             this.cooldown = 24;
         } else {
-            this.fire(fighter, from, way, 36, 22, 5, 0);
+            this.fire(fighter, from, way, 36, 35, 4.5, 0);
         }
         if (fighter.thing !== null) fighter.thing.push = fighter.thing.push.sub(way.scale(kick));
         fighter.twist += way.x * kick * 0.7;
@@ -256,11 +256,11 @@ export class Items extends Simulated {
         if (which === ItemKind.Bat) BatItem.spawn({ position: at });
         else if (which === ItemKind.Bomb) BombItem.spawn({ position: at });
         else if (which === ItemKind.Hole) BombItem.spawn({ position: at, bomb: { pulls: true } });
-        else if (which === ItemKind.Shotgun) GunItem.spawn({ position: at, gun: { kind: ItemKind.Shotgun, ammo: 4 } });
-        else if (which === ItemKind.Rocket) GunItem.spawn({ position: at, gun: { kind: ItemKind.Rocket, ammo: 3 } });
-        else if (which === ItemKind.Minigun) GunItem.spawn({ position: at, gun: { kind: ItemKind.Minigun, ammo: 55 } });
-        else if (which === ItemKind.CrateGun) GunItem.spawn({ position: at, gun: { kind: ItemKind.CrateGun, ammo: 6 } });
-        else GunItem.spawn({ position: at, gun: { kind: ItemKind.Blaster, ammo: 10 } });
+        else if (which === ItemKind.Shotgun) GunItem.spawn({ position: at, gun: { kind: ItemKind.Shotgun, ammo: 8 } });
+        else if (which === ItemKind.Rocket) GunItem.spawn({ position: at, gun: { kind: ItemKind.Rocket, ammo: 6 } });
+        else if (which === ItemKind.Minigun) GunItem.spawn({ position: at, gun: { kind: ItemKind.Minigun, ammo: 130 } });
+        else if (which === ItemKind.CrateGun) GunItem.spawn({ position: at, gun: { kind: ItemKind.CrateGun, ammo: 12 } });
+        else GunItem.spawn({ position: at, gun: { kind: ItemKind.Blaster, ammo: 20 } });
         View(() => fx.appear(at.x, at.y));
     }
 
@@ -271,7 +271,7 @@ export class Items extends Simulated {
             const near = 1 - Math.min(0.75, away.length() / radius * 0.75);
             const way = away.lengthSq() > 0.01 ? away.normalized() : new Vec2(0, 1);
             // A bomb is nobody's friend: it hurts whoever stands there
-            Fighter.strike(other, way.scale(17 * near).add(new Vec2(0, 4 * near)), 65 * near, 24, -1, 0, at);
+            Fighter.strike(other, way.scale(12 * near).add(new Vec2(0, 4 * near)), 130 * near, 24, -1, 0, at);
             const what: Simulated = other;
             if (what instanceof Bomb && !what.lit) {
                 what.lit = true;

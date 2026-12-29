@@ -45,19 +45,28 @@ export const CLIMB_SPEED = 5;
 export const HANG = 1.15;
 
 // Fighting
-export const FULL_HEALTH: number = 100;
+/** What hits wear down. At 0 a fighter is knocked down: nobody is knocked out by a hit. */
+export const FULL_POISE: number = 100;
+/** How long somebody lies there, and how much sooner they are up for each press. */
+export const DOWN_TICKS = 110;
+export const WAKE_STEP = 5;
+/** Ticks after getting up in which hits only push. */
+export const STEADY_TICKS = 45;
+/** Ticks without a hit until poise comes back, and how much of it each tick. */
+export const CALM_TICKS = 50;
+export const POISE_BACK = 0.8;
 export const PUNCH_TICKS = 9;
 export const PUNCH_COOLDOWN = 16;
 export const PUNCH_REACH = 1;
-export const PUNCH_DAMAGE = 27;
-export const PUNCH_PUSH = 8;
+export const PUNCH_DAMAGE = 50;
+export const PUNCH_PUSH = 5.5;
 export const PUNCH_STUN = 6;
 /** Ticks both stand still when a hit lands. */
 export const FREEZE = 4;
 /** How long somebody can block at a stretch. It comes back while they don't. */
 export const BLOCK_TICKS = 50;
 /** Hits below this don't stop anybody in the air. */
-export const HEAVY = 25;
+export const HEAVY = 34;
 
 // Carrying and throwing
 export const GRAB_REACH = 1.35;
@@ -66,6 +75,9 @@ export const PICK_REACH = 0.95;
 export const HAND_REACH = 0.62;
 export const CARRY_REACH = 0.95;
 export const THROW_SPEED = 18;
+/** How fast a rival is thrown, and for how long they can't do anything about it. */
+export const HURL_SPEED = 22;
+export const HURL_TICKS = 50;
 /** A rival can be held for this long, less for each time they struggle. */
 export const RIVAL_HOLD = 170;
 export const STRUGGLE_STEP = 40;

@@ -48,7 +48,7 @@ async function same(host, guest) {
         const far = [];
         for (const f of a.fighters) {
             const other = b.fighters.find((g) => g.tint === f.tint);
-            if (!other || Math.hypot(other.x - f.x, other.y - f.y) > 0.05 || other.health !== f.health) far.push(f.tint);
+            if (!other || Math.hypot(other.x - f.x, other.y - f.y) > 0.05 || other.poise !== f.poise) far.push(f.tint);
         }
         const scores = (s) => JSON.stringify([s.round.phase, s.round.level, s.members.map((m) => [m.name, m.score, m.side, m.tint])]);
         if (!far.length && a.fighters.length === b.fighters.length && scores(a) === scores(b)) return;
@@ -79,7 +79,7 @@ export async function twoComputersPlayTheSameMatch(start) {
         await wait(guest, 200);
         await hold(guest, { aim: [1, 0], hit: true });
         for (const page of [host, guest]) {
-            await until(page, "both see the hit", (s, t) => s.fighters.find((f) => f.tint === t).health < 100, hostTint);
+            await until(page, "both see the hit", (s, t) => s.fighters.find((f) => f.tint === t).poise < 100, hostTint);
         }
         await same(host, guest);
 

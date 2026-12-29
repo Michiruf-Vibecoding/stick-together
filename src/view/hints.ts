@@ -8,7 +8,7 @@ const HINTS: [x: number, y: number, key: string, what: string][] = [
     [2.2, 5.2, "Left mouse", "punch, or use your weapon"],
     [-1.5, 8.6, "Hold E", "climb ropes, walls and ledges"],
     [9.5, 5.2, "Right mouse", "block: bullets fly back"],
-    [6.1, 2.1, "E", "grab and throw anything, anybody"],
+    [6.1, 2.1, "E", "grab whoever is down, then throw them off"],
 ];
 
 export class Hints {

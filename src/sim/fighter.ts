@@ -8,15 +8,18 @@ import { Controls } from "./controls.js";
 import { Phase, Round } from "./round.js";
 import { Thing } from "./thing.js";
 import {
-    AIR_ACCEL, BLOCK_TICKS, CARRY_REACH, CLIMB_SPEED, COYOTE, FREEZE, FULL_HEALTH, GRAB_REACH, GROUND_ACCEL, HANG, HAND_REACH, HEAD_RADIUS, HEAVY,
-    HEAD_Y, HOLDABLE, ITEM_MEETS, JUMP_BUFFER, JUMP_SPEED, L_ITEM, L_ROPE, L_TORSO, L_WORLD, PICK_REACH, PUNCH_COOLDOWN, PUNCH_DAMAGE, PUNCH_PUSH,
-    PUNCH_REACH, PUNCH_STUN, PUNCH_TICKS, RIDE_HEIGHT, RIVAL_HOLD, RUN_SPEED, SHOULDER_Y, STANDABLE, STRIKABLE, STRUGGLE_STEP,
-    THROW_SPEED, TORSO_MASS, WALL_JUMP_X, WALL_JUMP_Y, WALL_REACH, WALL_SLIDE,
+    AIR_ACCEL, BLOCK_TICKS, CALM_TICKS, CARRY_REACH, CLIMB_SPEED, COYOTE, DOWN_TICKS, FREEZE, FULL_POISE, GRAB_REACH, GROUND_ACCEL, HANG, HAND_REACH, HEAD_RADIUS, HEAVY,
+    HEAD_Y, HOLDABLE, HURL_SPEED, HURL_TICKS, ITEM_MEETS, JUMP_BUFFER, JUMP_SPEED, L_ITEM, L_ROPE, L_TORSO, L_WORLD, PICK_REACH, POISE_BACK, PUNCH_COOLDOWN, PUNCH_DAMAGE, PUNCH_PUSH,
+    PUNCH_REACH, PUNCH_STUN, PUNCH_TICKS, RIDE_HEIGHT, RIVAL_HOLD, RUN_SPEED, SHOULDER_Y, STANDABLE, STEADY_TICKS, STRIKABLE, STRUGGLE_STEP,
+    THROW_SPEED, TORSO_MASS, WAKE_STEP, WALL_JUMP_X, WALL_JUMP_Y, WALL_REACH, WALL_SLIDE,
 } from "./tuning.js";
 
 /** Something hit a fighter. */
 export class Struck extends MatchEvent {
+    /** How much poise it costs. */
     damage = 0;
+    /** It knocks out: only the level does that. */
+    lethal = false;
     push = Vec2.zero;
     at = Vec2.zero;
     /** Ticks the fighter tumbles. */
@@ -82,7 +85,12 @@ export class Fighter extends Simulated {
     family: i32 = 0;
     thing: Thing | null = null;
 
-    health = 100;
+    /** How well it keeps its feet. At 0 it lies there, and a rival can grab it. */
+    poise = 100;
+    /** Ticks in which hits only push, after it got up. */
+    steady: i32 = 0;
+    /** Ticks since the last hit. */
+    calm: i32 = 0;
     /** Ticks it still tumbles. */
     stun: i32 = 0;
     /** Knocked out, for this round or until it is back. */
@@ -153,7 +161,7 @@ export class Fighter extends Simulated {
 
     age: i32 = 0;
 
-    /** Hits anything: a fighter is hurt, everything else only gets the push. */
+    /** Hits anything: a fighter loses poise, everything else only gets the push. */
     static strike(what: Thing, push: Vec2, damage: number, stun: i32, side: i32, family: i32, at: Vec2) {
         const target: Simulated = what;
         if (target instanceof Fighter) {
@@ -185,18 +193,24 @@ export class Fighter extends Simulated {
         if (this.dummy) {
             if (Round.fierce) {
                 const rival = this.look(thing);
-                const goal = this.carries === 0 ? this.wish(thing, rival) : rival;
+                const prey = this.prey(thing);
+                const hunts = prey.lengthSq() > 0;
+                const edge = this.edge(thing);
+                const goal = this.carries === 2 ? new Vec2(edge, 0) : hunts ? prey : this.carries === 0 ? this.wish(thing, rival) : rival;
                 const range = this.botRange();
-                move = this.botMove(thing, goal, range);
+                // Straight at somebody who lies there, and straight to the edge with them
+                move = this.carries === 2 || hunts ? new Vec2(Math.abs(goal.x) > (this.carries === 2 ? 1.5 : 0.5) ? (goal.x > 0 ? 0.8 : -0.8) : 0, 0) : this.botMove(thing, goal, range);
                 // Not a perfect shot
                 aim = rival.lengthSq() > 0.01 ? Thing.turn(rival.normalized(), Math.sin(this.age * 0.09 + this.tint * 2) * 0.3) : Vec2.zero;
-                jump = this.botJump(thing, goal, move.x);
+                if (this.carries === 2) aim = new Vec2(edge > 0 ? 0.92 : -0.92, 0.4);
+                else if (hunts) aim = prey.normalized();
+                jump = this.carries === 2 ? false : this.botJump(thing, goal, move.x);
                 // They let everybody get a weapon first
-                hit = this.age > 200 && rival.lengthSq() > 0 && rival.length() < range && (this.age + this.tint * 29) % 74 < 9;
-                block = !hit && (this.age + this.tint * 71) % 190 < 16;
-                // Now and then it takes hold of somebody, or of what lies around, and throws it
-                const rhythm = (this.age + this.tint * 37) % 260;
-                grab = this.carries === 2 ? this.age % 40 === 0 : this.carries === 0 && rival.length() < 1.6 && rhythm < 8;
+                hit = this.carries !== 2 && !hunts && this.age > 200 && rival.lengthSq() > 0 && rival.length() < range && (this.age + this.tint * 29) % 74 < (range > 4 ? 30 : 9);
+                block = !hit && !hunts && this.carries !== 2 && (this.age + this.tint * 71) % 190 < 16;
+                // It takes hold of whoever lies there, and throws them over the edge
+                if (this.carries === 2) grab = Math.abs(edge) < 5 ? this.age % 12 === 0 : this.age % 90 === 0;
+                else grab = hunts && prey.length() < 1.2 && this.age % 12 === 0;
             } else {
                 // Struggles now and then when somebody holds it
                 jump = this.carrier !== null && this.age % 60 === 0;
@@ -236,6 +250,9 @@ export class Fighter extends Simulated {
         if (this.steer > 0) this.steer -= 1;
         if (this.flash > 0) this.flash -= 1;
         if (this.flung > 0) this.flung -= 1;
+        if (this.steady > 0) this.steady -= 1;
+        this.calm += 1;
+        if (this.calm > CALM_TICKS && this.poise > 0) this.poise = Math.min(FULL_POISE, this.poise + POISE_BACK);
         if (pressedJump) this.buffer = JUMP_BUFFER;
         else if (this.buffer > 0) this.buffer -= 1;
 
@@ -253,6 +270,14 @@ export class Fighter extends Simulated {
         }
 
         if (this.stun > 0) this.stun -= 1;
+        if (this.poise === 0) {
+            // Pressing anything gets it up sooner, but not while it flies
+            if ((pressedJump || pressedGrab) && this.flung === 0) this.stun = Math.max(0, this.stun - WAKE_STEP);
+            if (this.stun === 0) {
+                this.poise = FULL_POISE;
+                this.steady = STEADY_TICKS;
+            }
+        }
         this.limp = this.out || this.stun > 0;
         if (this.limp) {
             this.letGo();
@@ -298,7 +323,12 @@ export class Fighter extends Simulated {
 
         // Grabbing: the first press takes something, the next one throws it
         if (pressedGrab) {
-            if (this.held !== null) {
+            if (this.carries === 1 && this.downed(at)) {
+                // Somebody lies right there: the weapon is dropped for them
+                this.letGo();
+                this.grabWait = 0;
+                this.take(at);
+            } else if (this.held !== null) {
                 this.fling(thing);
             } else {
                 this.seeking = 14;
@@ -341,7 +371,7 @@ export class Fighter extends Simulated {
             const away = ground.fraction * length + 0.15;
             if (under instanceof Thing && under !== this.held && away < RIDE_HEIGHT + 0.12) {
                 if (under.deadly) {
-                    this.send(Struck, { damage: 1000, push: new Vec2(0, 9), at: ground.point, stun: 0, side: -1 });
+                    this.send(Struck, { lethal: true, push: new Vec2(0, 9), at: ground.point, stun: 0, side: -1 });
                 }
                 const floor = under.velocity;
                 const falling = v.y - floor.y;
@@ -471,7 +501,8 @@ export class Fighter extends Simulated {
         const what: Simulated = other;
         if (!(what instanceof Fighter) || !what.guarding || what.side === this.side) return false;
         this.punch = 0;
-        this.stun = 16;
+        this.poise = 0;
+        this.stun = 60;
         this.reel = 24;
         this.twist = way.x * 8;
         if (this.thing !== null) this.thing.push = this.thing.push.add(new Vec2(-way.x * 8, 3));
@@ -500,7 +531,20 @@ export class Fighter extends Simulated {
         if (best !== null) this.seize(best);
     }
 
-    /** Takes the best thing within reach: an item, then somebody, then something. */
+    /** A rival can take hold of it: it lies there. */
+    helpless(): boolean { return this.poise === 0 && !this.out; }
+
+    /** A rival lies within reach. */
+    downed(at: Vec2): boolean {
+        for (const other of Physics2D.overlap(new Physics2D.CircleCollider({ radius: GRAB_REACH }), at, { mask: L_TORSO })) {
+            if (!(other instanceof Thing) || other.holders > 0 || other.family === this.family) continue;
+            const what: Simulated = other;
+            if (what instanceof Fighter && what.side !== this.side && what.helpless() && what.slippery === 0) return true;
+        }
+        return false;
+    }
+
+    /** Takes the best thing within reach: a rival who lies there, an item, a friend, then something. */
     take(at: Vec2) {
         let best: Thing | null = null;
         let score = 0;
@@ -515,10 +559,18 @@ export class Fighter extends Simulated {
             if (what instanceof Item) {
                 worth += 20;
             } else {
-                if (ahead < 0.15) continue;
                 if (what instanceof Fighter) {
                     if (what.slippery > 0 || what.out) continue;
-                    worth += 10;
+                    if (what.side !== this.side) {
+                        // Whoever stands can't be grabbed by a rival
+                        if (!what.helpless()) continue;
+                        worth += 40;
+                    } else {
+                        if (ahead < 0.15) continue;
+                        worth += 10;
+                    }
+                } else if (ahead < 0.15) {
+                    continue;
                 }
             }
             if (worth <= score) continue;
@@ -595,10 +647,12 @@ export class Fighter extends Simulated {
             what.thrown();
         } else if (what instanceof Fighter) {
             // A friend flies on their own feet. A rival tumbles, and hurts whatever they hit
-            what.slippery = 25;
+            what.slippery = 45;
             what.reel = 26;
             if (what.side !== this.side) {
-                what.stun = 34;
+                speed = HURL_SPEED;
+                what.poise = 0;
+                what.stun = HURL_TICKS;
                 what.flung = 70;
             }
         } else {
@@ -787,8 +841,8 @@ export class Fighter extends Simulated {
     // ---- Being hit
 
     @on(Struck) hurt(e: Struck, thing: Thing) {
-        // The more hurt, the further it flies
-        const push = e.push.scale(1 + (FULL_HEALTH - this.health) / 160);
+        // Whoever lies there is shoved a little. To get rid of them, somebody has to come and throw them
+        const push = e.push.scale(this.poise === 0 && !this.out ? 0.4 : 1);
         const friendly = e.side >= 0 && e.side === this.side;
         if (this.out) {
             thing.push = thing.push.add(push);
@@ -806,35 +860,46 @@ export class Fighter extends Simulated {
             View(() => fx.clang(spot.x, spot.y));
             return;
         }
-        this.health -= e.damage;
-        const over = this.health <= 0;
-        if (e.stun > this.stun) this.stun = e.stun;
-        this.reel = Math.max(this.reel, e.stun > 0 ? e.stun + 10 : 4);
+        if (e.lethal) {
+            this.out = true;
+            this.freeze = FREEZE * 2;
+            this.kept = Thing.limit(push.scale(1 / TORSO_MASS), 30);
+            if (this.carrier !== null) this.carrier.letGo();
+            const spot = e.at;
+            const tint = this.tint;
+            View(() => fx.knockout(spot.x, spot.y, tint));
+            return;
+        }
+        this.calm = 0;
         this.flash = 6;
+        const spot = e.at;
+        const force = push.length();
+        View(() => fx.hit(spot.x, spot.y, force));
+        if (this.poise === 0 || this.steady > 0) {
+            thing.push = thing.push.add(push);
+            return;
+        }
+        this.poise = Math.max(0, this.poise - e.damage);
+        const over = this.poise === 0;
+        if (over) this.stun = DOWN_TICKS;
+        else if (e.stun > this.stun) this.stun = e.stun;
+        this.reel = Math.max(this.reel, e.stun > 0 ? e.stun + 10 : 4);
         this.twist = Math.min(16, Math.max(-16, -push.x * 0.9));
         if (e.damage >= HEAVY || over) {
             this.freeze = over ? FREEZE * 2 : FREEZE;
-            this.kept = Thing.limit(thing.velocity.scale(0.2).add(push.scale(1 / TORSO_MASS)), 30);
+            // Whoever goes down drops near the spot, so that somebody can get to them
+            this.kept = Thing.limit(thing.velocity.scale(0.2).add(push.scale(1 / TORSO_MASS)), over ? 6.5 : 30);
         } else {
             // Bullets push, but never take the controls away
             thing.push = thing.push.add(push);
         }
-        if (this.carrier !== null) this.carrier.letGo();
-        const at = e.at;
-        const power = push.length();
-        View(() => fx.hit(at.x, at.y, power));
-        if (!over) return;
-        this.health = 0;
-        this.out = true;
-        const tint = this.tint;
-        View(() => fx.knockout(at.x, at.y, tint));
     }
 
     @on(Physics2D.Touched) touched(e: Physics2D.Touched, thing: Thing) {
         const other = e.other;
         if (!(other instanceof Thing) || !other.deadly || this.out) return;
         this.send(Struck, {
-            damage: 1000, push: thing.velocity.scale(-0.7), at: thing.at, stun: 0, side: -1,
+            lethal: true, push: thing.velocity.scale(-0.7), at: thing.at, stun: 0, side: -1,
         });
     }
 
@@ -845,7 +910,7 @@ export class Fighter extends Simulated {
         if (other.fixed) {
             if (this.flung === 0 || e.speed < 8) return;
             this.flung = 0;
-            this.send(Struck, { damage: Math.min(30, e.speed * 1.5), push: new Vec2(0, 3), at: e.point, stun: 16, side: -1 });
+            this.send(Struck, { damage: 0, push: new Vec2(0, 3), at: e.point, stun: 16, side: -1 });
             return;
         }
         if (e.speed < 9 || other.lastFamily === 0 || other.lastFamily === this.family || other.velocity.length() < thing.velocity.length() * 0.6) return;
@@ -853,7 +918,7 @@ export class Fighter extends Simulated {
         const what: Simulated = other;
         if (what instanceof Fighter && !what.limp) return;
         const push = Thing.limit(other.velocity.scale(0.5 * Math.min(1.5, other.mass)), 10);
-        this.send(Struck, { damage: Math.min(40, e.speed * 1.6), push, at: e.point, stun: 14, side: other.lastSide });
+        this.send(Struck, { damage: Math.min(100, e.speed * 4), push, at: e.point, stun: 14, side: other.lastSide });
     }
 
     // ---- Bots
@@ -871,6 +936,29 @@ export class Fighter extends Simulated {
             way = to;
         }
         return way;
+    }
+
+    /** The way to the nearest rival who lies there, zero for nobody. */
+    prey(thing: Thing): Vec2 {
+        let near = 8.0;
+        let way = Vec2.zero;
+        for (const other of Fighter.findAll()) {
+            if (!other.helpless() || other.side === this.side || other.carrier !== null || other.thing === null) continue;
+            const to = other.thing.at.sub(thing.at);
+            if (to.length() >= near || Math.abs(to.y) > 3 || !Fighter.floorAt(thing.at, to.x)) continue;
+            near = to.length();
+            way = to;
+        }
+        return way;
+    }
+
+    /** How far the nearest edge is, to the left or right. */
+    edge(thing: Thing): number {
+        for (let i: i32 = 1; i < 14; i++) {
+            if (!Fighter.deepAt(thing.at, i)) return i;
+            if (!Fighter.deepAt(thing.at, -i)) return -i;
+        }
+        return this.facing * 14;
     }
 
     /** What a bot without a weapon goes for: a weapon that is nearer than the rival. */
@@ -902,8 +990,16 @@ export class Fighter extends Simulated {
         let run: number = Math.abs(goal.x) > Math.min(5, range * 0.6) || shy < 0 ? (goal.x > 0 ? shy : -shy) * 0.7 : 0;
         // Not over an edge it couldn't jump: stops there
         if (this.grounded && run !== 0 && !Fighter.floorAt(thing.at, run * 0.9) && !Fighter.floorAt(thing.at, run * 5.5)) run = 0;
-        // Over a gap there's no turning back
-        if (!this.grounded && !Fighter.floorAt(thing.at, 0) && Math.abs(thing.velocity.x) > 1) run = thing.velocity.x > 0 ? 1 : -1;
+        // In the air it steers to where it can land: ahead if there's something, else back
+        if (!this.grounded) {
+            const ahead: i32 = thing.velocity.x > 0 ? 1 : -1;
+            const behind: i32 = thing.velocity.x > 0 ? -1 : 1;
+            const here = Fighter.deepAt(thing.at, 0);
+            const on = Fighter.landing(thing.at, ahead);
+            const back = Fighter.landing(thing.at, behind);
+            if (!here) run = on <= back ? ahead : behind;
+            else if (run !== 0 && !Fighter.deepAt(thing.at, run * 2) && Fighter.landing(thing.at, run > 0 ? 1 : -1) > 6) run = 0;
+        }
         return new Vec2(run, goal.y < -1.6 && Math.abs(goal.x) < 1.5 ? -1 : 0);
     }
 
@@ -919,9 +1015,22 @@ export class Fighter extends Simulated {
         return goal.y > 1.3 && this.age % 40 === 0;
     }
 
-    static floorAt(at: Vec2, ahead: number): boolean {
+    static floorAt(at: Vec2, ahead: number): boolean { return Fighter.floorWithin(at, ahead, 3.5); }
+
+    /** The same from high up: somebody who falls there lands. */
+    static deepAt(at: Vec2, ahead: number): boolean { return Fighter.floorWithin(at, ahead, 9); }
+
+    /** How far the next place to land is to one side, 100 for none. */
+    static landing(at: Vec2, way: i32): number {
+        for (let i: i32 = 1; i < 8; i++) {
+            if (Fighter.deepAt(at, i * way)) return i;
+        }
+        return 100;
+    }
+
+    static floorWithin(at: Vec2, ahead: number, deep: number): boolean {
         const from = at.add(new Vec2(ahead, 0));
-        const floor = Physics2D.raycast(from, from.add(new Vec2(0, -3.5)), { mask: 7 });
+        const floor = Physics2D.raycast(from, from.add(new Vec2(0, -deep)), { mask: 7 });
         if (floor === null) return false;
         const what = floor.entity;
         return what instanceof Thing && !what.deadly;

@@ -13,7 +13,7 @@ export const tintOf = (tint: number): string => TINTS[tint % TINTS.length]!;
 export function goalWords(goal: GoalKind, teaming: Teaming): string {
     const together = teaming === Teaming.Together;
     switch (goal) {
-        case GoalKind.Survive: return together ? "Stay alive until time runs out" : "Be the last one standing";
+        case GoalKind.Survive: return together ? "Stay alive until time runs out" : "Knock them down, throw them off";
         case GoalKind.Reach: return together ? "Get everybody to the exit" : teaming === Teaming.Teams ? "Get your whole team to the exit first" : "Reach the exit first";
         case GoalKind.Deliver: return together ? "Bring the ball to the drop-off" : "Bring the ball to your drop-off";
         case GoalKind.Hold: return together ? "Hold the marked zone" : "Hold the marked zone alone";

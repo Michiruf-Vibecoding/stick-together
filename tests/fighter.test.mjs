@@ -79,44 +79,63 @@ export async function hangsFromALedgeAndClimbsOntoIt(start) {
     await until(page, "it's on top", (s) => s.fighters[0].y > 3.4 && s.fighters[0].grounded);
 }
 
-export async function fourPunchesKnockOut(start) {
+export async function twoPunchesKnockDownButNeverOut(start) {
     const page = await withBot(start);
-    for (let punches = 1; punches <= 4; punches++) {
-        await hold(page, {});
-        const { x, health } = await of(page, 1);
-        await teleport(page, 0, x > 0 ? x - 1.1 : x + 1.1, 1.2);
-        await until(page, "both stand", (s) => s.fighters.length === 2 && s.fighters.every((f) => f.grounded));
-        const [a, b] = [await of(page, 0), await of(page, 1)];
-        const way = Math.sign(b.x - a.x);
-        await hold(page, { aim: [way, 0], hit: true });
-        await until(page, `punch ${punches} hurts`, (s, h) => { const f = s.fighters.find((f) => f.tint === 1); return !f || f.out || f.health < h; }, health);
-        await hold(page, {});
-        if (punches === 4) break;
-        check(!(await of(page, 1)).out, `it stands ${punches}`);
-        await until(page, "it flies", (s, a) => (s.fighters.find((f) => f.tint === 1).x - a.x) * a.way > 1.5, { x: b.x, way });
-    }
-    await until(page, "it's knocked out, then back with full health", (s) => { const f = s.fighters.find((f) => f.tint === 1); return f && !f.out && f.health === 100; });
+    await teleport(page, 1, -5, 1.2);
+    await teleport(page, 0, -6.1, 1.2);
+    await until(page, "both stand", (s) => s.fighters.every((f) => f.grounded));
+    await hold(page, { aim: [1, 0], hit: true });
+    await until(page, "a punch costs balance", (s) => s.fighters.some((f) => f.tint === 1 && f.poise > 0 && f.poise < 100));
+    await hold(page, {});
+    await until(page, "it comes back", (s) => s.fighters.some((f) => f.tint === 1 && f.poise === 100 && f.grounded), null, 8000);
+    for (let i = 0; i < 6; i++) await command(page, "floor", 1);
+    await until(page, "it lies there", (s) => s.fighters.some((f) => f.tint === 1 && f.limp && f.poise === 0));
+    check(!(await of(page, 1)).out, "it isn't out");
+    await until(page, "it gets up again", (s) => s.fighters.some((f) => f.tint === 1 && !f.limp && f.poise === 100 && f.grounded));
 }
 
-export async function carriesAndThrowsSomebody(start) {
+export async function onlyWhoLiesThereIsGrabbedAndThrown(start) {
     const page = await withBot(start);
     await teleport(page, 0, -6, 1.2);
     await teleport(page, 1, -5, 1.2);
+    await until(page, "both stand", (s) => s.fighters.every((f) => f.grounded));
+    await hold(page, { aim: [1, 0], grab: true });
+    await wait(page, 400);
+    check((await of(page, 1)).holders === 0, "somebody who stands can't be grabbed");
+    await hold(page, { aim: [1, 0] });
+    await command(page, "floor", 1);
+    await until(page, "it lies there", (s) => s.fighters.some((f) => f.tint === 1 && f.poise === 0));
     await hold(page, { aim: [1, 0], grab: true });
     await until(page, "one press takes the bot", (s) => s.fighters.some((f) => f.tint === 1 && f.holders === 1));
     await hold(page, { aim: [0, 1] });
     await until(page, "it's overhead, without holding the button", (s) => s.fighters.find((f) => f.tint === 1).y > 1.9);
     await hold(page, { aim: [0.9, 0.4], grab: true });
-    await until(page, "the next press throws it", (s) => { const f = s.fighters.find((f) => f.tint === 1); return f.holders === 0 && f.vx > 9; });
+    await until(page, "the next press throws it", (s) => { const f = s.fighters.find((f) => f.tint === 1); return f.holders === 0 && f.vx > 12; });
+}
+
+export async function dropsTheWeaponToGrabSomebody(start) {
+    const page = await withBot(start);
+    await teleport(page, 0, -11.5, 1.2);
+    await command(page, "give", 2, -11.2, 0.8);
+    await until(page, "it has the pistol", (s) => s.fighters.some((f) => f.tint === 0 && f.carries === 1));
+    await teleport(page, 1, -10.6, 1.2);
+    await until(page, "both stand", (s) => s.fighters.every((f) => f.grounded));
+    await command(page, "floor", 1);
+    await until(page, "it lies there", (s) => s.fighters.some((f) => f.tint === 1 && f.poise === 0));
+    await hold(page, { aim: [1, 0], grab: true });
+    await until(page, "it holds the bot, not the pistol", (s) => s.fighters.some((f) => f.tint === 0 && f.carries === 2) && s.items.every((i) => !i.held));
 }
 
 export async function aRivalGetsFree(start) {
     const page = await withBot(start);
     await teleport(page, 0, -6, 1.2);
     await teleport(page, 1, -5, 1.2);
+    await until(page, "both stand", (s) => s.fighters.every((f) => f.grounded));
+    await command(page, "floor", 1);
+    await until(page, "it lies there", (s) => s.fighters.some((f) => f.tint === 1 && f.poise === 0));
     await hold(page, { aim: [1, 0], grab: true });
     await until(page, "the bot is held", (s) => s.fighters.some((f) => f.tint === 1 && f.holders > 0));
-    await until(page, "it struggles free", (s) => s.fighters.some((f) => f.tint === 1 && f.holders === 0), null, 5000);
+    await until(page, "it struggles free", (s) => s.fighters.some((f) => f.tint === 1 && f.holders === 0), null, 8000);
 }
 
 /** Walks up to nothing: a weapon at its feet is in its hand at once, and hurts the bot beside it. */
@@ -132,8 +151,8 @@ export async function picksUpAndUsesEveryWeapon(start) {
         await teleport(page, 1, -11.5 + far, 1.2);
         await until(page, "both stand", (s) => s.fighters.length === 2 && s.fighters.every((f) => f.grounded));
         await hold(page, { aim: [1, 0], hit: true });
-        await until(page, `the ${name} hurts`, (s) => s.fighters.some((f) => f.tint === 1 && f.health < 95));
-        await hold(page, { aim: [-1, 0.8], grab: true });
+        await until(page, `the ${name} hits`, (s) => s.fighters.some((f) => f.tint === 1 && f.poise < 95));
+        await hold(page, { aim: [1, 0.8], grab: true });
         await until(page, "it throws it away", (s) => s.fighters.every((f) => f.tint !== 0 || f.carries === 0));
     }
 }
@@ -150,7 +169,7 @@ export async function bombsAreThrownAndGoOff(start) {
         await hold(page, { aim: [1, 0.1], hit: true });
         await until(page, `the ${name} flies`, (s) => s.fighters.some((f) => f.tint === 0 && f.carries === 0));
         await hold(page, {});
-        await until(page, `the ${name} hurts`, (s) => s.fighters.some((f) => f.health < 95));
+        await until(page, `the ${name} hits`, (s) => s.fighters.some((f) => f.poise < 95));
     }
 }
 
@@ -163,7 +182,7 @@ export async function gunsKickHardEnoughToFly(start) {
     await wait(page, 150);
     await hold(page, { aim: [0, -1], hit: true });
     await until(page, "a shot at the floor throws it up", (s) => s.fighters[0].vy > 6);
-    await until(page, "four shots empty it, and then it's thrown away", (s) => s.fighters[0].carries === 0);
+    await until(page, "eight shots empty it, and then it's thrown away", (s) => s.fighters[0].carries === 0);
 }
 
 export async function blocksBulletsAndPunches(start) {
@@ -177,8 +196,8 @@ export async function blocksBulletsAndPunches(start) {
     await hold(page, { aim: [1, 0] }, { 1: { aim: [-1, 0], block: true } });
     await until(page, "it blocks", (s) => s.fighters.some((f) => f.tint === 1 && f.guarding));
     await hold(page, { aim: [1, 0], hit: true }, { 1: { aim: [-1, 0], block: true } });
-    await until(page, "the bullet comes back", (s) => s.fighters.some((f) => f.tint === 0 && f.health < 100));
-    check((await of(page, 1)).health === 100, "the one who blocks isn't hurt");
+    await until(page, "the bullet comes back", (s) => s.fighters.some((f) => f.tint === 0 && f.poise < 100));
+    check((await of(page, 1)).poise === 100, "the one who blocks isn't hurt");
     await until(page, "nobody can block for ever", (s) => s.fighters.some((f) => f.tint === 1 && !f.guarding));
     await hold(page, {});
     // A blocked punch throws the puncher off
@@ -189,7 +208,7 @@ export async function blocksBulletsAndPunches(start) {
     await until(page, "it blocks again", (s) => s.fighters.some((f) => f.tint === 1 && f.guarding));
     await hold(page, { aim: [1, 0], hit: true }, { 1: { block: true } });
     await until(page, "the puncher tumbles", (s) => s.fighters.some((f) => f.tint === 0 && f.limp));
-    check((await of(page, 1)).health === 100, "the punch doesn't hurt");
+    check((await of(page, 1)).poise === 100, "the punch doesn't hurt");
 }
 
 /** Two bots that fight, in the arena: they hurt each other and the round ends. */
@@ -199,7 +218,7 @@ export async function botsFight(start) {
     await until(page, "three are there", (s) => s.members.length === 3);
     await command(page, "bots", true);
     await play(page, 1);
-    await until(page, "somebody is hurt", (s) => s.fighters.some((f) => f.health < 100), null, 20000);
+    await until(page, "somebody is hit", (s) => s.fighters.some((f) => f.poise < 100), null, 20000);
     await until(page, "somebody is out", (s) => s.members.some((m) => !m.standing), null, 45000);
 }
 
@@ -233,7 +252,7 @@ export async function readsKeyboardAndMouse(start) {
     await until(page, "both stand", (s) => s.fighters.every((f) => f.grounded));
     await page.mouse.move(940, 330);
     await page.mouse.down();
-    await until(page, "the left button punches", (s) => s.fighters.some((f) => f.tint === 1 && f.health < 100));
+    await until(page, "the left button punches", (s) => s.fighters.some((f) => f.tint === 1 && f.poise < 100));
     await page.mouse.up();
     await teleport(page, 1, 4, 1.2);
     await teleport(page, 0, 3, 1.2);
@@ -241,6 +260,8 @@ export async function readsKeyboardAndMouse(start) {
     await page.mouse.down({ button: "right" });
     await until(page, "the right button blocks", (s) => s.fighters.some((f) => f.tint === 0 && f.guarding));
     await page.mouse.up({ button: "right" });
+    await command(page, "floor", 1);
+    await until(page, "it lies there", (s) => s.fighters.some((f) => f.tint === 1 && f.poise === 0));
     await page.keyboard.down("KeyE");
     await until(page, "E grabs", (s) => s.fighters.some((f) => f.tint === 1 && f.holders === 1));
     await page.keyboard.up("KeyE");

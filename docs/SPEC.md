@@ -7,7 +7,8 @@
 
 Floppy stickmen fight with absurd weapons that kick back harder than they should, in tiny arenas that change every few
 seconds, and depending on the round
-they either need each other or need to get rid of each other.
+they either need each other or need to get rid of each other. **Weapons only knock you down. To get rid of somebody, you have to
+grab them and throw them off.**
 
 ## Where it sits
 
@@ -32,12 +33,12 @@ First of all it is a fast brawl with weapons. Every move happens the moment the 
 - **Shoot.** Every gun kicks back: a shotgun throws you across the arena, and a minigun pointed down lifts you. An empty gun is
   thrown at somebody.
 - **Block** for a moment. Bullets fly back to where you point, and a blocked punch makes the puncher tumble.
-- **Punch**, or use what you hold: one button. A hit lands with a short freeze and sends the other one tumbling. Four punches knock
-  out, and the more somebody is hurt, the further they fly.
-- **Grab, then throw:** one button. The first press takes an item, a crate or somebody, the next one throws. Somebody thrown at a wall
-  or into others hurts. A friend who is thrown lands on their feet: that's how you get them over a gap.
+- **Punch**, or use what you hold: one button. No hit knocks out. Hits wear down somebody's balance, which comes
+  back after a moment without any. Without balance they fall and lie there for almost two seconds, stars over their head.
+- **Grab, then throw:** one button. The first press takes an item, a crate, a friend, or a rival who lies there, the next one throws. Whoever
+  holds a weapon drops it for that. A rival who stands can't be grabbed, and somebody thrown into others knocks them down. A friend who is thrown lands on their feet: that's how you get them over a gap.
 - **Climb.** Holding the same button at a wall, a rope or under a ledge holds on, and moving climbs.
-- **Struggle free.** Being held is never forever: tapping jump loosens the grip.
+- **Struggle free.** Being held is never forever: tapping jump gets you up sooner and loosens the grip. After getting up, hits only push for a moment.
 
 ## The weapons
 

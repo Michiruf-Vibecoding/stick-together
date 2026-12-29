@@ -3,7 +3,7 @@ import {
     command, dev, Events, noPlayer, on, Physics2D, simulate, Simulated, Vec2, View, type i32, type PlayerID, type Sender,
 } from "@purrnet/cheetah";
 import { fx } from "../view/fx.js";
-import { Fighter } from "./fighter.js";
+import { Fighter, Struck } from "./fighter.js";
 import { Goals } from "./goals.js";
 import { Items, Shot } from "./items.js";
 import { Kit, Prop, SpawnPoint, Zone, ZoneKind } from "./kit.js";
@@ -339,6 +339,13 @@ export class Director extends Simulated {
                 if (fighter.tint === tint) fighter.remove();
             }
             member.fighter = Fighter.make(member.owner, member.seat, member.side, member.tint, member.dummy, new Vec2(x, y));
+        }
+    }
+
+    /** Knocks somebody down where they are. */
+    @dev @command floor(tint: i32, _sender?: Sender) {
+        for (const fighter of Fighter.findAll()) {
+            if (fighter.tint === tint) fighter.send(Struck, { damage: 100 });
         }
     }
 

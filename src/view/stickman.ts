@@ -10,6 +10,11 @@ const ball = new THREE.SphereGeometry(1, 16, 12);
 const up = new THREE.Vector3(0, 1, 0);
 const dark = new THREE.MeshBasicMaterial({ color: "#1c2230" });
 const barBack = new THREE.MeshBasicMaterial({ color: "#1c2230", transparent: true, opacity: 0.55 });
+const yellow = new THREE.MeshBasicMaterial({ color: "#ffd84a", side: THREE.DoubleSide });
+const star = new THREE.ShapeGeometry(new THREE.Shape(Array.from({ length: 10 }, (_, i) => {
+    const far = i % 2 ? 0.065 : 0.15, turn = i * Math.PI / 5 + Math.PI / 2;
+    return new THREE.Vector2(Math.cos(turn) * far, Math.sin(turn) * far);
+})));
 const plane = new THREE.PlaneGeometry(1, 1);
 
 /** A solid block of the level, for limbs to lie on. */
@@ -117,6 +122,8 @@ export class StickmanView {
     private readonly skull = new Weight();
     private readonly shield = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 40), new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.85, depthWrite: false }));
     private readonly glass = new THREE.Mesh(new THREE.CircleGeometry(0.93, 40), new THREE.MeshBasicMaterial({ color: "#bfe6ff", transparent: true, opacity: 0.3, depthWrite: false }));
+    private readonly stars = [0, 1, 2].map(() => new THREE.Mesh(star, yellow));
+    private dizzy = 0;
     private stride = 0;
     private placed = false;
 
@@ -125,7 +132,7 @@ export class StickmanView {
         this.head = new THREE.Mesh(ball, this.headMaterial);
         this.head.scale.setScalar(HEAD_RADIUS + 0.03);
         this.trunk.castShadow = this.head.castShadow = true;
-        this.root.add(this.trunk, this.head);
+        this.root.add(this.trunk, this.head, ...this.stars);
         for (const side of [-1, 1]) {
             const eye = new THREE.Mesh(ball, dark);
             eye.scale.set(0.033, 0.055, 0.02);
@@ -235,12 +242,22 @@ export class StickmanView {
             }
         }
 
-        const health = Math.max(0, f.health / 100);
-        this.bar.visible = health < 1 && !f.out;
+        // Stars: this one can be grabbed
+        const down = f.poise === 0 && !f.out;
+        this.dizzy += seconds * 5;
+        this.stars.forEach((star, i) => {
+            const turn = this.dizzy + i * Math.PI * 2 / 3;
+            star.visible = down;
+            star.position.set(at.x + Math.cos(turn) * 0.5, at.y + 0.95 + Math.sin(turn) * 0.13, 0.4 + Math.sin(turn) * 0.2);
+            star.rotation.z = turn;
+        });
+
+        const poise = f.poise / 100;
+        this.bar.visible = poise < 1 && poise > 0 && !f.out;
         this.bar.position.set(at.x, at.y + 1.12, 0.3);
-        this.barFill.scale.set(0.9 * health, 0.075, 1);
-        this.barFill.position.x = -0.45 * (1 - health);
-        (this.barFill.material as THREE.MeshBasicMaterial).color.setHSL(health * 0.33, 0.75, 0.55);
+        this.barFill.scale.set(0.9 * poise, 0.075, 1);
+        this.barFill.position.x = -0.45 * (1 - poise);
+        (this.barFill.material as THREE.MeshBasicMaterial).color.set("#ffd84a");
     }
 
     /** Where a hand wants to be, from the shoulder. */

@@ -31,7 +31,7 @@ export class Arenas extends Simulated {
         Kit.lift(-3, -1, 3, 0.4, 0, 5, 5, 0);
         Kit.lift(3, 4, 3, 0.4, 0, -5, 5, 0);
         Kit.ledge(0, 5.4, 2.6);
-        Kit.starts(9.8, 1.2, 0.8);
+        Kit.starts(9, 1.2, 0.8);
     }
 
     static trampolines() {
@@ -48,7 +48,7 @@ export class Arenas extends Simulated {
         Kit.ground(8.5, -1, 4, 2);
         Kit.ground(0, -2.4, 6, 1.6);
         Kit.lift(0, 3, 8, 0.4, 0, 0, 10, 0.8);
-        Kit.starts(9.8, 1.2, 0.8);
+        Kit.starts(9, 1.2, 0.8);
     }
 
     /** From the outside in, until only the ledge is left. */
