@@ -259,12 +259,26 @@ export async function readsKeyboardAndMouse(start) {
     await teleport(page, 1, 4, 1.2);
     await teleport(page, 0, 3, 1.2);
     await until(page, "both stand", (s) => s.fighters.every((f) => f.grounded));
-    await page.mouse.down({ button: "right" });
-    await until(page, "the right button blocks", (s) => s.fighters.some((f) => f.tint === 0 && f.guarding));
-    await page.mouse.up({ button: "right" });
+    await page.keyboard.down("KeyE");
+    await until(page, "E blocks", (s) => s.fighters.some((f) => f.tint === 0 && f.guarding));
+    await page.keyboard.up("KeyE");
     await command(page, "floor", 1);
     await until(page, "it lies there", (s) => s.fighters.some((f) => f.tint === 1 && f.poise === 0));
-    await page.keyboard.down("KeyE");
-    await until(page, "E grabs", (s) => s.fighters.some((f) => f.tint === 1 && f.holders === 1));
-    await page.keyboard.up("KeyE");
+    await page.mouse.down({ button: "right" });
+    await until(page, "the right button grabs", (s) => s.fighters.some((f) => f.tint === 1 && f.holders === 1));
+    await page.mouse.up({ button: "right" });
+    await wait(page, 100);
+    await page.mouse.down({ button: "right" });
+    await until(page, "and throws", (s) => s.fighters.some((f) => f.tint === 1 && f.holders === 0 && f.flung > 0));
+    await page.mouse.up({ button: "right" });
+    // The right button counts while the left one is held, and holds on to a wall
+    await page.mouse.down();
+    await teleport(page, 0, -12.4, 1.2);
+    await page.mouse.down({ button: "right" });
+    await page.keyboard.down("KeyA");
+    await until(page, "it climbs", (s) => s.fighters.some((f) => f.tint === 0 && f.cling === 1));
+    await page.mouse.up({ button: "right" });
+    await until(page, "it lets go", (s) => s.fighters.some((f) => f.tint === 0 && f.cling === 0));
+    await page.mouse.up();
+    await page.keyboard.up("KeyA");
 }

@@ -6,9 +6,9 @@ import type { Stage } from "./stage.js";
 const HINTS: [x: number, y: number, key: string, what: string][] = [
     [-7, 1.75, "A D  Space", "run and jump, off walls too"],
     [2.2, 5.2, "Left mouse", "punch, or use your weapon"],
-    [-1.5, 8.6, "Hold E", "climb ropes, walls and ledges"],
-    [9.5, 5.2, "Right mouse", "block: bullets fly back"],
-    [6.1, 2.1, "E", "grab whoever is down, then throw them off"],
+    [-1.5, 8.6, "Hold right mouse", "climb ropes, walls and ledges"],
+    [9.5, 5.2, "E", "block: bullets fly back"],
+    [6.1, 2.1, "Right mouse", "grab whoever is down, then throw them off"],
 ];
 
 export class Hints {

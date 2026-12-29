@@ -41,8 +41,9 @@ export class Devices {
         addEventListener("keyup", (e) => this.keys.delete(e.code));
         addEventListener("blur", () => this.keys.clear());
         addEventListener("pointermove", (e) => { this.pointer.x = e.clientX; this.pointer.y = e.clientY; });
-        canvas.addEventListener("pointerdown", (e) => { this.press(`Mouse${e.button}`); });
-        addEventListener("pointerup", (e) => this.keys.delete(`Mouse${e.button}`));
+        // Not pointerdown: that one says nothing about a second button while the first is held
+        canvas.addEventListener("mousedown", (e) => { this.press(`Mouse${e.button}`); });
+        addEventListener("mouseup", (e) => this.keys.delete(`Mouse${e.button}`));
         addEventListener("contextmenu", (e) => { if (e.target === canvas) e.preventDefault(); });
     }
 
@@ -107,11 +108,11 @@ export class Devices {
         const y = (this.down("KeyW") ? 1 : 0) - (this.down("KeyS") ? 1 : 0);
         const rect = this.canvas.getBoundingClientRect();
         const at = toWorld((this.pointer.x - rect.left) / rect.width * 2 - 1, 1 - (this.pointer.y - rect.top) / rect.height * 2);
-        const grab = this.down("KeyE", "KeyF", "ShiftLeft");
+        const grab = this.down("Mouse2");
         let aim = shoulder ? at.sub(shoulder).scale(1 / ARM_LENGTH) : Vec2.zero;
         if (aim.length() > 1) aim = aim.normalized();
         return {
-            move: new Vec2(x, y), aim, hit: this.down("Mouse0"), grab, block: this.down("Mouse2"),
+            move: new Vec2(x, y), aim, hit: this.down("Mouse0"), grab, block: this.down("KeyE", "KeyF", "ShiftLeft"),
             // Up jumps too, except while holding on, where it climbs
             jump: this.down("Space") || (!grab && this.down("KeyW")),
         };

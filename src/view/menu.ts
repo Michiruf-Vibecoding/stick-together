@@ -135,8 +135,8 @@ export class Menu {
         const keys = make("table");
         for (const row of [
             ["", "Mouse", "Arrow keys", "Gamepad"], ["Move", "A D", "← →", "Left stick"], ["Jump", "Space, W", "↑", "A"],
-            ["Punch, shoot", "Left button", ".", "X, right trigger"], ["Block", "Right button", "M", "Left trigger"],
-            ["Grab, throw", "E", ",", "B"], ["Climb", "Hold E", "Hold ,", "Hold B"],
+            ["Punch, shoot", "Left button", ".", "X, right trigger"], ["Block", "E", "M", "Left trigger"],
+            ["Grab, throw", "Right button", ",", "B"], ["Climb", "Hold right button", "Hold ,", "Hold B"],
         ]) {
             const line = make("tr");
             for (const [i, text] of row.entries()) line.append(make(i === 0 ? "th" : "td", "", text));
